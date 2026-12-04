@@ -256,6 +256,67 @@
         mods: { maxHp: 20, drPct: 0.05, ultDuration: 2, markBonus: 0.03 }
       },
       hudQuote: "这个 SKILL，本周五之前交。"
+    },
+
+    bin: {
+      id: "bin",
+      name: "彬哥哥",
+      en: "BIN GEGE",
+      role: "研发中心 · Java 后端开发",
+      department: "研发中心",
+      tagline: "胸肌和代码，都要练到能跑。",
+      quote: "“来，试一下。”",
+      bio: "年轻 Java 程序员，刚结婚，蜜月回来继续卷。白天写 Spring，晚上练胸，自称有 B 罩杯，逢人就让人“来试一下”训练成果。代码要面向对象，健身也要面向对象。战斗方式是把 new 对象 当飞镖甩出去，弹射到下一个目标；被围住时大喊「来，试一下」，把怪物拉过来感受胸肌。",
+      color: "#6ba8ff",
+      color2: "#ff9bbd",
+      difficulty: 3,
+      difficultyText: "适合手速快、喜欢弹射和贴身反打的人",
+      tags: ["Java", "后端", "刚结婚", "健身中", "B 罩杯"],
+      stats: { 生存: 3, 输出: 4, 控场: 3, 操作: 5 },
+      base: {
+        hp: 118,
+        speed: 222,
+        damage: 8,
+        interval: 0.4,
+        projectiles: 2,
+        spread: 0.1,
+        pierce: 0,
+        bounce: 1,
+        crit: 0.08,
+        critMult: 1.75,
+        pickup: 114,
+        xpPct: 0,
+        areaPct: 0.02,
+        drPct: 0.02,
+        regen: 0.3,
+        slowAuraPct: 0.06
+      },
+      weapon: {
+        name: "new 对象",
+        type: "object",
+        desc: "甩出两个 new 对象，命中后弹射到附近的怪物。对象越 new 越多，GC 越来越忙。",
+        full: "向最近的怪物甩出两个 new 对象，命中后弹射到附近的下一个目标，最多弹射 1 次。每个对象都实现了 Runnable。"
+      },
+      ultimate: {
+        name: "来，试一下",
+        sub: "胸肌嘲讽",
+        icon: "试",
+        desc: "挺胸嘲讽，把周围怪物拽到身边并减速；期间彬哥哥减伤 30%，结束时一记胸肌震击大范围爆炸。",
+        full: "大喊「来，试一下」，范围内怪物被强行拉向彬哥哥并减速；期间彬哥哥受到伤害 -30%。5 秒后一记「胸肌震击」爆炸，范围内怪物受到巨额伤害并被击退。",
+        full2: "来都来了，那就试一下。"
+      },
+      passive: {
+        name: "胸肌护体",
+        desc: "受到伤害 -3%，附近怪物移动速度 -6%。健身的成果都写在胸上。"
+      },
+      unique: "岗位特权：普攻 new 对象可弹射；必杀「来，试一下」嘲讽并反击。",
+      awakening: {
+        name: "胸肌完全体",
+        icon: "醒",
+        desc: "Lv.24 自动觉醒：自称的 B 罩杯进入完全体，「来，试一下」持续 +2 秒、减伤提升至 40%，胸肌震击范围 +30%，并周期性释放胸肌威压。",
+        mods: { maxHp: 15, drPct: 0.04, ultDuration: 2, slowAuraPct: 0.03 }
+      },
+      hudQuote: "来，试一下。"
     }
   };
 
@@ -264,6 +325,7 @@
     rui: "瑞哥儿 · 专属",
     ji: "吉哥 · 专属",
     peng: "彭总 · 专属",
+    bin: "彬哥哥 · 专属",
     all: "通用摸鱼学"
   };
 
@@ -563,6 +625,68 @@
       flavor: "周一布置，周三催办，周五收作业。",
       desc: "攻击速度 <b>+14%</b>，移动速度 <b>+4%</b>，督办标记持续 <b>+0.4 秒</b>。",
       mods: (l) => ({ aspdPct: 0.14 * l, movePct: 0.04 * l, markDuration: 0.4 * l })
+    },
+
+    /* ---------------- 彬哥哥 ---------------- */
+    {
+      id: "bin_object",
+      owner: "bin",
+      name: "对象工厂",
+      icon: "对",
+      type: "weapon",
+      rarity: "rare",
+      max: 5,
+      flavor: "new 一个不够，就 new 一打。",
+      desc: "new 对象伤害 <b>+16%</b>，每 2 级额外甩出 <b>+1</b> 个对象。",
+      mods: (l) => ({ dmgPct: 0.16 * l, projectiles: Math.floor(l / 2) })
+    },
+    {
+      id: "bin_bounce",
+      owner: "bin",
+      name: "多态弹射",
+      icon: "弹",
+      type: "weapon",
+      rarity: "epic",
+      max: 4,
+      flavor: "父类引用指向子类对象，弹到谁算谁。",
+      desc: "new 对象弹射 <b>+1</b>，弹道速度 <b>+8%</b>。",
+      mods: (l) => ({ bounce: l, projSpeedPct: 0.08 * l })
+    },
+    {
+      id: "bin_taunt",
+      owner: "bin",
+      name: "来都来了",
+      icon: "试",
+      type: "ultimate",
+      rarity: "rare",
+      max: 4,
+      flavor: "来都来了，不试一下多可惜。",
+      desc: "「来，试一下」范围 <b>+15%</b>，持续 <b>+0.8 秒</b>，伤害 <b>+12%</b>。",
+      mods: (l) => ({ ultRadiusPct: 0.15 * l, ultDuration: 0.8 * l, ultPowerPct: 0.12 * l })
+    },
+    {
+      id: "bin_workout",
+      owner: "bin",
+      name: "增肌期",
+      icon: "肌",
+      type: "survival",
+      rarity: "epic",
+      max: 4,
+      flavor: "碳水是补剂，代码是蛋白粉。",
+      desc: "最大生命 <b>+16</b>，受到伤害降低 <b>3%</b>，每秒回复 <b>0.1</b> 点生命。",
+      mods: (l) => ({ maxHp: 16 * l, drPct: 0.03 * l, regen: 0.1 * l })
+    },
+    {
+      id: "bin_hotswap",
+      owner: "bin",
+      name: "热部署",
+      icon: "热",
+      type: "passive",
+      rarity: "rare",
+      max: 5,
+      flavor: "改完代码不用重启，击杀也不用。",
+      desc: "攻击速度 <b>+12%</b>，击杀时 <b>6%</b> 概率刷新普攻冷却。",
+      mods: (l) => ({ aspdPct: 0.12 * l, resetChance: 0.06 * l })
     },
 
     /* ---------------- 通用 ---------------- */
@@ -1333,7 +1457,8 @@
     yi: ["易公子", "易·标准化", "流程の化身", "副职但很忙", "流程手册批发商", "易总（副）", "SOP战神", "知识库管理员"],
     rui: ["瑞哥儿", "需求粉碎机", "全栈打工人", "上线不睡觉", "一个人产线", "瑞·全干", "发版仙人", "全栈の神"],
     ji: ["吉哥", "会议终结者", "脚本仙人", "后勤大总管", ".NET 隐士", "吉·总管", "咖啡驱动", "自动化杂活王"],
-    peng: ["彭总", "彭·总助", "SKILL 督办员", "大哥的人", "每周五见", "彭副总", "法相本相", "上面有人的男人"]
+    peng: ["彭总", "彭·总助", "SKILL 督办员", "大哥的人", "每周五见", "彭副总", "法相本相", "上面有人的男人"],
+    bin: ["彬哥哥", "Java 猛男", "B 罩杯后端", "来试一下", "刚结婚", "对象工厂", "Spring 胸肌", "健身房卷王"]
   };
 
   const RANDOM_NICKS = [

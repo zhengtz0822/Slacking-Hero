@@ -449,7 +449,7 @@
       projSpeedPct: 0, projSizePct: 0, deflectChance: 0, levelHeal: 0,
       critExplode: 0, resetChance: 0, minuteDrop: 0, ultAspdPct: 0,
       paperSplitChance: 0, noteSplitChance: 0,
-      markDuration: 0, markBonus: 0
+      markDuration: 0, markBonus: 0, bounce: 0
     };
     for (const id in G.run.cards) {
       const card = getCard(id);
@@ -492,7 +492,7 @@
       meteorLvl: Math.round(m.meteorLvl),
       internLvl: Math.min(3, Math.round(m.internLvl)),
       healOnKill: m.healOnKill,
-      slowAura: clamp(m.slowAuraPct, 0, 0.5),
+      slowAura: clamp((base.slowAuraPct || 0) + m.slowAuraPct, 0, 0.5),
       revive: Math.round(m.revive),
       turretMax: Math.max(0, Math.round((base.turretMax || 0) + m.turretMax)),
       turretDmg: (base.turretDmg || 0) * (1 + m.turretDmgPct),
@@ -518,6 +518,7 @@
       noteSplitChance: clamp(m.noteSplitChance, 0, 1),
       markDuration: Math.max(1, 4 + m.markDuration),
       markBonus: 1.12 + m.markBonus,
+      bounce: Math.max(0, Math.round((base.bounce || 0) + m.bounce)),
       awake,
       volleySpecial: 0
     };
@@ -1118,6 +1119,7 @@
 
     let speed = s.speed;
     if (p.ult && p.ult.type === "rui") speed *= 1.2;
+    if (p.ult && p.ult.type === "bin") speed *= 0.85;
     if (p.dashTimer > 0) speed *= 4.4;
     const targetVx = mx * speed;
     const targetVy = my * speed;
@@ -1306,6 +1308,19 @@
         });
       }
       p.attackTimer = s.attackInterval;
+    } else if (G.run.charId === "bin") {
+      // 彬哥哥：new 对象，命中后弹射
+      for (let i = 0; i < n; i++) {
+        const off = n === 1 ? 0 : (i - (n - 1) / 2) * spread;
+        spawnPlayerProjectile("object", baseAng + off, s.damage, {
+          pierce: s.pierce,
+          bounce: s.bounce,
+          speed: 700 * s.projSpeed,
+          size: s.projSize,
+          color: "#6ba8ff"
+        });
+      }
+      p.attackTimer = s.attackInterval;
     } else {
       // 易公子：流程手册
       spawnPlayerProjectile("paper", baseAng, s.damage, {
@@ -1321,7 +1336,11 @@
       spawnBurst(p.x + Math.cos(baseAng) * 18, p.y + Math.sin(baseAng) * 18 - 6, "#e7bd62", 3, 50, 2);
     }
     if (window.MOYU_AUDIO) {
-      window.MOYU_AUDIO.sfx(G.run.charId === "rui" ? "note" : G.run.charId === "peng" ? "skill" : "paper");
+      window.MOYU_AUDIO.sfx(
+        G.run.charId === "rui" ? "note" :
+        G.run.charId === "peng" ? "skill" :
+        G.run.charId === "bin" ? "object" : "paper"
+      );
     }
   }
 
@@ -1625,7 +1644,7 @@
       for (const t of G.turrets) t.life = t.maxLife;
       p.deployTimer = 0;
       toast("紧急会议 · 全体都有，散会", "gold");
-    } else {
+    } else if (G.run.charId === "peng") {
       p.ult = {
         type: "peng",
         t: 0,
@@ -1641,6 +1660,23 @@
         y: p.y
       };
       toast("大哥救我 · 二把手降临", "gold");
+    } else {
+      p.ult = {
+        type: "bin",
+        t: 0,
+        dur: 5 + s.ultDuration,
+        radius: 210 * s.area * s.ultRadius,
+        tick: 0,
+        pressure: 2,
+        power: s.ultPower,
+        awake: s.awake,
+        guard: s.awake ? 0.6 : 0.7,
+        done: false,
+        pulled: 0,
+        x: p.x,
+        y: p.y
+      };
+      toast("来，试一下 · 胸肌嘲讽", "gold");
     }
     spawnBurst(p.x, p.y - 10, "#ffd166", 26, 220, 5);
     G.effects.push({ type: "ultRing", x: p.x, y: p.y, life: 0.7, max: 0.7, color: "#ffd166", r: 20 });
@@ -1816,6 +1852,63 @@
         spawnBurst(u.x, u.y, "#ffcf70", 40, 320, 5);
         p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.12);
         G.cam.shake = 14;
+        p.ult = null;
+        if (window.MOYU_AUDIO) window.MOYU_AUDIO.sfx("ultEnd");
+      }
+    } else if (u.type === "bin") {
+      u.x = lerp(u.x, p.x, clamp(dt * 8, 0, 1));
+      u.y = lerp(u.y, p.y, clamp(dt * 8, 0, 1));
+      let pulled = 0;
+      for (const e of G.enemies) {
+        if (e.dead) continue;
+        const d = dist(e.x, e.y, u.x, u.y);
+        if (d < u.radius) {
+          const dd = d || 1;
+          e.x += ((u.x - e.x) / dd) * 200 * dt;
+          e.y += ((u.y - e.y) / dd) * 200 * dt;
+          e.slow = Math.max(e.slow || 0, 0.45);
+          pulled++;
+        }
+      }
+      u.pulled = pulled;
+      u.tick -= dt;
+      if (u.tick <= 0) {
+        u.tick = 0.35;
+        for (const e of G.enemies) {
+          if (!e.dead && dist(e.x, e.y, u.x, u.y) < u.radius) {
+            hurtEnemy(e, 8 * u.power, { color: "#ff9bbd", silent: true });
+          }
+        }
+      }
+      if (u.awake) {
+        u.pressure -= dt;
+        if (u.pressure <= 0) {
+          u.pressure = 2;
+          for (const e of G.enemies) {
+            if (!e.dead && dist(e.x, e.y, u.x, u.y) < u.radius * 1.2) {
+              hurtEnemy(e, 26 * u.power, { color: "#ff9bbd" });
+            }
+          }
+          G.effects.push({ type: "ultRing", x: u.x, y: u.y, life: 0.5, max: 0.5, color: "#ff9bbd", r: u.radius * 1.2 });
+          G.cam.shake = Math.max(G.cam.shake, 4);
+        }
+      }
+      if (u.t >= u.dur && !u.done) {
+        u.done = true;
+        // 觉醒后胸肌震击范围 +30%
+        const rr = u.radius * (u.awake ? 1.56 : 1.2);
+        for (const e of G.enemies) {
+          if (!e.dead && dist(e.x, e.y, u.x, u.y) < rr) {
+            hurtEnemy(e, 160 * u.power + Math.min(240, u.pulled * 5), { color: "#ff9bbd" });
+            const kd = dist(e.x, e.y, u.x, u.y) || 1;
+            e.x = clamp(e.x + ((e.x - u.x) / kd) * 30, 50, A.WORLD.w - 50);
+            e.y = clamp(e.y + ((e.y - u.y) / kd) * 30, 50, A.WORLD.h - 50);
+          }
+        }
+        G.effects.push({ type: "ultRing", x: u.x, y: u.y, life: 0.9, max: 0.9, color: "#ff9bbd", r: rr * 1.25 });
+        spawnBurst(u.x, u.y, "#ff9bbd", 36, 300, 5);
+        p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.1);
+        G.cam.shake = 13;
         p.ult = null;
         if (window.MOYU_AUDIO) window.MOYU_AUDIO.sfx("ultEnd");
       }
@@ -2436,6 +2529,7 @@
     }
     let dmg = amount * (1 - s.dr);
     if (p.ult && p.ult.type === "peng") dmg *= p.ult.guard || 0.75;
+    if (p.ult && p.ult.type === "bin") dmg *= p.ult.guard || 0.7;
     if (p.shield > 0) {
       const absorbed = Math.min(p.shield, dmg);
       p.shield -= absorbed;
@@ -3252,10 +3346,11 @@
     const base = Math.max(2.6, Math.min(5.2, G.vh / 900 * 4.8));
     const groundY = G.vh * 0.77;
     const chars = G.vw > 920 ? [
-      { id: "yi", x: G.vw * 0.58, flip: 1, phase: 0, scale: base * 1.06 },
-      { id: "rui", x: G.vw * 0.69, flip: -1, phase: 1.4, scale: base },
-      { id: "ji", x: G.vw * 0.80, flip: 1, phase: 2.5, scale: base * 1.02 },
-      { id: "peng", x: G.vw * 0.90, flip: -1, phase: 3.6, scale: base * 1.04 }
+      { id: "yi", x: G.vw * 0.53, flip: 1, phase: 0, scale: base * 0.94 },
+      { id: "rui", x: G.vw * 0.625, flip: -1, phase: 1.4, scale: base * 0.9 },
+      { id: "ji", x: G.vw * 0.72, flip: 1, phase: 2.5, scale: base * 0.92 },
+      { id: "peng", x: G.vw * 0.815, flip: -1, phase: 3.6, scale: base * 0.94 },
+      { id: "bin", x: G.vw * 0.91, flip: 1, phase: 4.7, scale: base * 0.92 }
     ] : [];
     for (const c of chars) {
       const bob = Math.sin(G.time * 1.8 + c.phase) * 4;
@@ -3444,7 +3539,7 @@
 
     // aura
     if (p.ult) {
-      const col = p.ult.type === "yi" ? "#ffd166" : p.ult.type === "rui" ? "#72d5ff" : p.ult.type === "peng" ? "#ffb35c" : "#b89cff";
+      const col = p.ult.type === "yi" ? "#ffd166" : p.ult.type === "rui" ? "#72d5ff" : p.ult.type === "peng" ? "#ffb35c" : p.ult.type === "bin" ? "#ff9bbd" : "#b89cff";
       ctx.save();
       ctx.globalAlpha = 0.16 + Math.sin(G.time * 8) * 0.05;
       ctx.fillStyle = col;
@@ -3671,6 +3766,17 @@
         A.R(ctx, -4, -4, 8, 8, pr.color);
         A.R(ctx, -4, -4, 8, 1, "rgba(255,255,255,.5)");
         A.R(ctx, -2, -1, 4, 1, "rgba(0,0,0,.35)");
+      } else if (pr.kind === "object") {
+        ctx.rotate(pr.angle * 0.25 + Math.sin(pr.angle * 2) * 0.2);
+        A.R(ctx, -5, -5, 10, 10, "#0b0c14");
+        A.R(ctx, -4, -4, 8, 8, "#6ba8ff");
+        A.R(ctx, -4, -4, 8, 2, "#bfe0ff");
+        ctx.fillStyle = "#14243a";
+        ctx.font = '6px "Ark Pixel", monospace';
+        ctx.textAlign = "center";
+        ctx.fillText("{}", 0, 2);
+        ctx.globalAlpha = 0.35;
+        A.R(ctx, -9, 0, 4, 1, "#6ba8ff");
       } else if (pr.kind === "skill") {
         ctx.rotate(pr.angle * 0.25 + Math.sin(pr.angle) * 0.15);
         A.R(ctx, -7, -8, 14, 16, "#0b0c14");
@@ -3934,6 +4040,7 @@
     if (u.type === "yi") drawYiUlt(ctx, u);
     else if (u.type === "rui") drawRuiUlt(ctx, u);
     else if (u.type === "peng") drawPengUlt(ctx, u);
+    else if (u.type === "bin") drawBinUlt(ctx, u);
     // Ji's conference table is drawn beneath the actors (see renderWorld)
   }
 
@@ -4261,6 +4368,110 @@
     ctx.fillStyle = "#ffe2b0";
     ctx.font = '11px "Ark Pixel", monospace';
     ctx.fillText("大哥救我 · 二把手降临", 0, -u.radius * 0.72);
+    ctx.restore();
+  }
+
+  function drawBinUlt(ctx, u) {
+    const pulse = 0.5 + Math.sin(G.time * 6) * 0.15;
+    ctx.save();
+    ctx.translate(u.x, u.y);
+    // 胸肌气场
+    ctx.globalAlpha = 0.1;
+    ctx.fillStyle = "#ff9bbd";
+    ctx.beginPath();
+    ctx.arc(0, 0, u.radius, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 0.45;
+    ctx.strokeStyle = "#ff9bbd";
+    ctx.lineWidth = 2;
+    ctx.setLineDash([8, 7]);
+    ctx.beginPath();
+    ctx.arc(0, 0, u.radius, -G.time * 0.5, -G.time * 0.5 + Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // 屈臂展示：左右两条手臂
+    ctx.globalAlpha = 0.3;
+    ctx.fillStyle = "#ffd7bb";
+    A.P(ctx, [[-52, -26], [-78, -62], [-96, -56], [-104, -30], [-88, -18], [-72, -26], [-66, -2], [-48, -2]], "#ffd7bb");
+    A.P(ctx, [[52, -26], [78, -62], [96, -56], [104, -30], [88, -18], [72, -26], [66, -2], [48, -2]], "#ffd7bb");
+    ctx.globalAlpha = 0.45;
+    ctx.strokeStyle = "#eeb298";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(-88, -22);
+    ctx.lineTo(-76, -16);
+    ctx.lineTo(-66, -8);
+    ctx.moveTo(88, -22);
+    ctx.lineTo(76, -16);
+    ctx.lineTo(66, -8);
+    ctx.stroke();
+
+    // 胸肌轮廓（抽象化，不挡玩家）
+    ctx.globalAlpha = 0.18;
+    ctx.fillStyle = "#fff1e8";
+    ctx.beginPath();
+    ctx.ellipse(-17, -18, 17, 13, -0.15, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(17, -18, 17, 13, 0.15, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 0.55;
+    ctx.strokeStyle = "#ff9bbd";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.ellipse(-17, -18, 17, 13, -0.15, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.ellipse(17, -18, 17, 13, 0.15, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // B 罩杯徽章
+    ctx.globalAlpha = 0.9;
+    ctx.fillStyle = "#141827";
+    ctx.fillRect(-9, -22, 18, 16);
+    ctx.fillStyle = "#6ba8ff";
+    ctx.fillRect(-8, -21, 16, 14);
+    ctx.fillStyle = "#fff1e8";
+    ctx.font = '10px "Ark Pixel", monospace';
+    ctx.textAlign = "center";
+    ctx.fillText("B", 0, -10);
+
+    // 飘浮爱心
+    for (let i = 0; i < 6; i++) {
+      const a = G.time * 0.7 + (i / 6) * Math.PI * 2;
+      const rr = u.radius * (0.7 + (i % 3) * 0.12);
+      const hx = Math.round(Math.cos(a) * rr);
+      const hy = Math.round(Math.sin(a) * rr * 0.65 - 20);
+      const hc = i % 2 ? "#ff9bbd" : "#ffd166";
+      ctx.globalAlpha = 0.65;
+      A.R(ctx, hx - 3, hy - 2, 2, 2, hc);
+      A.R(ctx, hx + 2, hy - 2, 2, 2, hc);
+      A.R(ctx, hx - 4, hy, 9, 2, hc);
+      A.R(ctx, hx - 2, hy + 2, 5, 1, hc);
+      A.R(ctx, hx - 1, hy + 3, 3, 1, hc);
+    }
+
+    // 向内箭头：来，都过来试一下
+    ctx.globalAlpha = pulse;
+    ctx.strokeStyle = "#ff9bbd";
+    ctx.lineWidth = 2;
+    for (let i = 0; i < 4; i++) {
+      const a = G.time * 0.4 + (i / 4) * Math.PI * 2;
+      const x1 = Math.cos(a) * u.radius * 0.8;
+      const y1 = Math.sin(a) * u.radius * 0.55;
+      const x2 = Math.cos(a) * u.radius * 0.35;
+      const y2 = Math.sin(a) * u.radius * 0.25;
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+    }
+
+    ctx.globalAlpha = 0.95;
+    ctx.fillStyle = "#ffe2ea";
+    ctx.font = '11px "Ark Pixel", monospace';
+    ctx.fillText("来，试一下 · 胸肌嘲讽", 0, -u.radius * 0.72);
     ctx.restore();
   }
 

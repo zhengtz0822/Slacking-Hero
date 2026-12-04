@@ -233,6 +233,10 @@
     note(t) {
       tone("square", 880, 1320, 0.055, 0.035, t);
     },
+    object(t) {
+      tone("square", 460, 720, 0.055, 0.03, t);
+      tone("square", 720, 520, 0.045, 0.02, t + 0.04);
+    },
     skill(t) {
       noise(t, 0.06, 0.06, 2200, "bandpass");
       tone("square", 520, 260, 0.1, 0.04, t);
