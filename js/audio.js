@@ -233,6 +233,15 @@
     note(t) {
       tone("square", 880, 1320, 0.055, 0.035, t);
     },
+    skill(t) {
+      noise(t, 0.06, 0.06, 2200, "bandpass");
+      tone("square", 520, 260, 0.1, 0.04, t);
+      tone("square", 780, 390, 0.06, 0.025, t + 0.04);
+    },
+    awake(t) {
+      [392, 523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone("square", f, f, 0.3, 0.06, t + i * 0.09));
+      noise(t + 0.1, 0.5, 0.04, 3200, "highpass");
+    },
     wrench(t) {
       noise(t, 0.06, 0.07, 3000, "bandpass");
       tone("square", 210, 140, 0.09, 0.05, t);

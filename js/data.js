@@ -63,6 +63,12 @@
         desc: "经验获取 +25%，把每一次击杀都沉淀成组织的知识资产。"
       },
       unique: "岗位特权：知识复利，经验 +25%；流程蓝图范围额外 +6%。",
+      awakening: {
+        name: "标准即真理",
+        icon: "醒",
+        desc: "Lv.24 自动觉醒：流程手册穿透 +2、分裂概率 +25%，分裂页伤害提升至 60%，流程蓝图范围 +10%。",
+        mods: { pierce: 2, paperSplitChance: 0.25, ultRadiusPct: 0.1 }
+      },
       hudQuote: "先定标准，再动手。"
     },
 
@@ -117,6 +123,12 @@
         desc: "12% 概率额外打出一轮攻击；攻速为全公司最快。"
       },
       unique: "岗位特权：普攻三连发，12% 概率额外触发一轮“并行开发”。",
+      awakening: {
+        name: "一人产线",
+        icon: "醒",
+        desc: "Lv.24 自动觉醒：攻击速度 +15%，并行开发概率 +20%，分裂便签伤害提升至 60%。",
+        mods: { aspdPct: 0.15, volleyChance: 0.2, noteSplitChance: 0.25 }
+      },
       hudQuote: "增肌期，能跑就行。"
     },
 
@@ -178,7 +190,72 @@
         desc: "炮台持续时间 +30%，部署更快；所有自动化设备攻速 +15%。"
       },
       unique: "岗位特权：炮台持续 +30%，部署间隔短；炮台攻速 +15%。",
+      awakening: {
+        name: "无人值守",
+        icon: "醒",
+        desc: "Lv.24 自动觉醒：炮台上限 +2，炮台攻速 +25%，炮台弹射 +1，炮台持续 +3 秒。",
+        mods: { turretMax: 2, turretAspdPct: 0.25, turretBounce: 1, turretDuration: 3 }
+      },
       hudQuote: "我拉个会。"
+    },
+
+    peng: {
+      id: "peng",
+      name: "彭总",
+      en: "PENG ZONG",
+      role: "某公司 · 总经理助理",
+      department: "总经理办公室",
+      tagline: "大哥在上面，事就好办。",
+      quote: "“这个 SKILL，本周五之前交。”",
+      bio: "微胖，戴眼镜，曾经也是个瘦子。早年在知识建设办公室给易公子当副手，后来跳槽去了另一家公司，做到总经理助理。每周追着业务人员做 SKILL，催得比日历还准。他的“大哥”是公司二把手，所以打架时也习惯先把大哥请出来。战斗方式是甩出 SKILL 督办单标记怪物，再召唤大哥法相把场面镇住。",
+      color: "#e0a34a",
+      color2: "#ff6b78",
+      difficulty: 2,
+      difficultyText: "适合擅长借力打力、上面有人的职场人",
+      tags: ["总助", "胖子", "戴眼镜", "SKILL 督办", "大哥"],
+      stats: { 生存: 4, 输出: 3, 控场: 5, 操作: 2 },
+      base: {
+        hp: 140,
+        speed: 204,
+        damage: 9,
+        interval: 0.74,
+        projectiles: 2,
+        spread: 0.12,
+        pierce: 1,
+        crit: 0.05,
+        critMult: 1.6,
+        pickup: 118,
+        xpPct: 0,
+        areaPct: 0.02,
+        drPct: 0.03,
+        regen: 0.34
+      },
+      weapon: {
+        name: "SKILL 督办单",
+        type: "skill",
+        desc: "甩出两张 SKILL 督办单，命中后打上督办标记，标记目标受到的所有伤害提高。",
+        full: "向最近的怪物甩出两张 SKILL 督办单，穿透 1 个目标。命中的怪物被督办标记 4 秒，期间受到的所有伤害 +12%。页脚写着：本周五之前交。"
+      },
+      ultimate: {
+        name: "大哥法相",
+        sub: "二把手降临",
+        icon: "哥",
+        desc: "召唤大哥法相镇场：持续锤击周围怪物，法相期间彭总减伤，结束时大哥发话全屏震荡。",
+        full: "召唤「大哥法相」降临，持续 6 秒跟随彭总。每 0.9 秒向怪群最密处砸下「大哥一拳」，范围内怪物被减速并受到伤害；法相期间彭总受到伤害 -25%。结束时「大哥发话」造成大范围爆炸。",
+        full2: "大哥在上面，输出和保命都有人罩。"
+      },
+      passive: {
+        name: "上面有人",
+        desc: "受到伤害 -3%；被督办标记的怪物受到的所有伤害 +12%。"
+      },
+      unique: "岗位特权：普攻附加督办标记，标记目标受伤 +12%；必杀召唤大哥法相。",
+      awakening: {
+        name: "法相真身",
+        icon: "醒",
+        desc: "Lv.24 自动觉醒：大哥法相持续 +2 秒，期间减伤提升至 35%，每 2.2 秒降下「大哥威压」，督办标记易伤 +3%。",
+        mods: { maxHp: 20, drPct: 0.05, ultDuration: 2, markBonus: 0.03 }
+      },
+      hudQuote: "这个 SKILL，本周五之前交。"
     }
   };
 
@@ -186,6 +263,7 @@
     yi: "易公子 · 专属",
     rui: "瑞哥儿 · 专属",
     ji: "吉哥 · 专属",
+    peng: "彭总 · 专属",
     all: "通用摸鱼学"
   };
 
@@ -423,6 +501,68 @@
       flavor: "一边开会，一边修打印机，一边写脚本。",
       desc: "部署间隔 <b>-12%</b>，炮台持续时间 <b>+1 秒</b>；3 级起炮台额外发射 <b>1 发</b>。",
       mods: (l) => ({ deployCdPct: 0.12 * l, turretDuration: 1 * l, turretProjectiles: l >= 3 ? 1 : 0 })
+    },
+
+    /* ---------------- 彭总 ---------------- */
+    {
+      id: "peng_skill",
+      owner: "peng",
+      name: "督办加急",
+      icon: "督",
+      type: "weapon",
+      rarity: "rare",
+      max: 5,
+      flavor: "加急不是目的，让业务部门记得交才是。",
+      desc: "SKILL 督办单伤害 <b>+18%</b>，每 2 级额外甩出 <b>+1</b> 张督办单。",
+      mods: (l) => ({ dmgPct: 0.18 * l, projectiles: Math.floor(l / 2) })
+    },
+    {
+      id: "peng_mark",
+      owner: "peng",
+      name: "标记复盘",
+      icon: "标",
+      type: "passive",
+      rarity: "epic",
+      max: 4,
+      flavor: "被点名的需求，才会被真正重视。",
+      desc: "督办标记持续 <b>+1.2 秒</b>，标记目标受到的所有伤害额外 <b>+3%</b>。",
+      mods: (l) => ({ markDuration: 1.2 * l, markBonus: 0.03 * l })
+    },
+    {
+      id: "peng_brother",
+      owner: "peng",
+      name: "大哥的面子",
+      icon: "哥",
+      type: "ultimate",
+      rarity: "rare",
+      max: 4,
+      flavor: "大哥往那一站，事情就成了一半。",
+      desc: "大哥法相范围 <b>+15%</b>，持续 <b>+0.8 秒</b>，伤害 <b>+12%</b>。",
+      mods: (l) => ({ ultRadiusPct: 0.15 * l, ultDuration: 0.8 * l, ultPowerPct: 0.12 * l })
+    },
+    {
+      id: "peng_guard",
+      owner: "peng",
+      name: "上面有伞",
+      icon: "罩",
+      type: "survival",
+      rarity: "epic",
+      max: 4,
+      flavor: "出了事，先给大哥打个电话。",
+      desc: "受到伤害降低 <b>4%</b>，最大生命 <b>+12</b>。",
+      mods: (l) => ({ drPct: 0.04 * l, maxHp: 12 * l })
+    },
+    {
+      id: "peng_weekly",
+      owner: "peng",
+      name: "每周 SKILL",
+      icon: "周",
+      type: "weapon",
+      rarity: "rare",
+      max: 5,
+      flavor: "周一布置，周三催办，周五收作业。",
+      desc: "攻击速度 <b>+14%</b>，移动速度 <b>+4%</b>，督办标记持续 <b>+0.4 秒</b>。",
+      mods: (l) => ({ aspdPct: 0.14 * l, movePct: 0.04 * l, markDuration: 0.4 * l })
     },
 
     /* ---------------- 通用 ---------------- */
@@ -1192,7 +1332,8 @@
   const NICKNAMES = {
     yi: ["易公子", "易·标准化", "流程の化身", "副职但很忙", "流程手册批发商", "易总（副）", "SOP战神", "知识库管理员"],
     rui: ["瑞哥儿", "需求粉碎机", "全栈打工人", "上线不睡觉", "一个人产线", "瑞·全干", "发版仙人", "全栈の神"],
-    ji: ["吉哥", "会议终结者", "脚本仙人", "后勤大总管", ".NET 隐士", "吉·总管", "咖啡驱动", "自动化杂活王"]
+    ji: ["吉哥", "会议终结者", "脚本仙人", "后勤大总管", ".NET 隐士", "吉·总管", "咖啡驱动", "自动化杂活王"],
+    peng: ["彭总", "彭·总助", "SKILL 督办员", "大哥的人", "每周五见", "彭副总", "法相本相", "上面有人的男人"]
   };
 
   const RANDOM_NICKS = [
@@ -1258,6 +1399,7 @@
     VICTORY_LINES,
     TARGET_KILLS: 1000,
     MAX_LEVEL: 45,
+    AWAKEN_LEVEL: 24,
     FLOOR_COUNT: 10
   };
 })();

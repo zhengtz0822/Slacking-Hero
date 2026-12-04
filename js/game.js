@@ -448,7 +448,8 @@
       ultRadiusPct: 0, ultDuration: 0, ultNodes: 0, volleyChance: 0,
       projSpeedPct: 0, projSizePct: 0, deflectChance: 0, levelHeal: 0,
       critExplode: 0, resetChance: 0, minuteDrop: 0, ultAspdPct: 0,
-      paperSplitChance: 0, noteSplitChance: 0
+      paperSplitChance: 0, noteSplitChance: 0,
+      markDuration: 0, markBonus: 0
     };
     for (const id in G.run.cards) {
       const card = getCard(id);
@@ -458,6 +459,13 @@
       const mod = card.mods(lvl) || {};
       for (const k in mod) {
         if (typeof mod[k] === "number") m[k] = (m[k] || 0) + mod[k];
+      }
+    }
+    const awake = G.run.level >= D.AWAKEN_LEVEL;
+    if (awake && char.awakening && char.awakening.mods) {
+      const am = char.awakening.mods;
+      for (const k in am) {
+        if (typeof am[k] === "number") m[k] = (m[k] || 0) + am[k];
       }
     }
     const s = {
@@ -508,6 +516,9 @@
       ultAspd: m.ultAspdPct,
       paperSplitChance: clamp(m.paperSplitChance, 0, 1),
       noteSplitChance: clamp(m.noteSplitChance, 0, 1),
+      markDuration: Math.max(1, 4 + m.markDuration),
+      markBonus: 1.12 + m.markBonus,
+      awake,
       volleySpecial: 0
     };
     p.stats = s;
@@ -635,11 +646,13 @@
       runTime: 0,
       damageDealt: 0,
       damageTaken: 0,
+      awakened: false,
       startedAt: Date.now()
     };
     G.pendingLevelUps = 0;
     G.choices = [];
     G.autoUltNotified = false;
+    G.pendingAwakening = null;
   }
 
   function newRun(charId, nickname) {
@@ -934,6 +947,7 @@
       runTime: save.runTime || 0,
       damageDealt: save.damageDealt || 0,
       damageTaken: save.damageTaken || 0,
+      awakened: (save.level || 1) >= D.AWAKEN_LEVEL,
       startedAt: Date.now()
     };
     createPlayer();
@@ -1254,7 +1268,7 @@
           speed: 760 * s.projSpeed,
           size: s.projSize,
           splitChance: s.noteSplitChance,
-          splitDmg: 0.45,
+          splitDmg: s.awake ? 0.6 : 0.45,
           color: i % 3 === 0 ? "#ffd166" : i % 3 === 1 ? "#78f0dd" : "#ff9bbd"
         });
       }
@@ -1270,7 +1284,7 @@
                 speed: 760 * s.projSpeed,
                 size: s.projSize,
                 splitChance: s.noteSplitChance,
-                splitDmg: 0.45,
+                splitDmg: s.awake ? 0.6 : 0.45,
                 color: "#fff1b8"
               });
             }
@@ -1278,6 +1292,20 @@
         });
       }
       p.attackTimer = s.attackInterval * (p.ult && p.ult.type === "rui" ? 0.56 : 1);
+    } else if (G.run.charId === "peng") {
+      // 彭总：SKILL 督办单，命中后打上督办标记
+      for (let i = 0; i < n; i++) {
+        const off = n === 1 ? 0 : (i - (n - 1) / 2) * spread;
+        spawnPlayerProjectile("skill", baseAng + off, s.damage, {
+          pierce: s.pierce,
+          speed: 640 * s.projSpeed,
+          size: s.projSize,
+          markDuration: s.markDuration,
+          markBonus: s.markBonus,
+          color: "#ffd166"
+        });
+      }
+      p.attackTimer = s.attackInterval;
     } else {
       // 易公子：流程手册
       spawnPlayerProjectile("paper", baseAng, s.damage, {
@@ -1285,14 +1313,16 @@
         speed: 650 * s.projSpeed,
         size: s.projSize * 1.15,
         splitChance: s.paperSplitChance,
-        splitDmg: 0.45,
+        splitDmg: s.awake ? 0.6 : 0.45,
         color: "#f8efd8"
       });
       p.attackTimer = s.attackInterval;
       // small recoil puff
       spawnBurst(p.x + Math.cos(baseAng) * 18, p.y + Math.sin(baseAng) * 18 - 6, "#e7bd62", 3, 50, 2);
     }
-    if (window.MOYU_AUDIO) window.MOYU_AUDIO.sfx(G.run.charId === "rui" ? "note" : "paper");
+    if (window.MOYU_AUDIO) {
+      window.MOYU_AUDIO.sfx(G.run.charId === "rui" ? "note" : G.run.charId === "peng" ? "skill" : "paper");
+    }
   }
 
   function fireWrench() {
@@ -1332,6 +1362,8 @@
       splitDmg: o.splitDmg || 0.45,
       splitDone: false,
       gen: 0,
+      markDuration: o.markDuration || 0,
+      markBonus: o.markBonus || 0,
       life: 1.9,
       angle,
       spin: kind === "paper" ? rand(-5, 5) : rand(-9, 9),
@@ -1575,7 +1607,7 @@
         colors: ["#72d5ff", "#ff9bbd", "#a78bfa", "#ffb35c", "#ffd166"]
       };
       toast("一键上线 · 全链路冲刺", "gold");
-    } else {
+    } else if (G.run.charId === "ji") {
       const target = densestCluster(p.x, p.y, 150, 650) || { x: p.x + p.facing * 300, y: p.y };
       p.ult = {
         type: "ji",
@@ -1593,6 +1625,22 @@
       for (const t of G.turrets) t.life = t.maxLife;
       p.deployTimer = 0;
       toast("紧急会议 · 全体都有，散会", "gold");
+    } else {
+      p.ult = {
+        type: "peng",
+        t: 0,
+        dur: 6 + s.ultDuration,
+        radius: 200 * s.area * s.ultRadius,
+        tick: 0.35,
+        pressure: 2.2,
+        power: s.ultPower,
+        awake: s.awake,
+        guard: s.awake ? 0.65 : 0.75,
+        done: false,
+        x: p.x,
+        y: p.y
+      };
+      toast("大哥法相 · 二把手降临", "gold");
     }
     spawnBurst(p.x, p.y - 10, "#ffd166", 26, 220, 5);
     G.effects.push({ type: "ultRing", x: p.x, y: p.y, life: 0.7, max: 0.7, color: "#ffd166", r: 20 });
@@ -1715,6 +1763,62 @@
         if (window.MOYU_AUDIO) window.MOYU_AUDIO.sfx("ultEnd");
       }
       if (u.done && u.t > u.dur + 0.4) p.ult = null;
+    } else if (u.type === "peng") {
+      u.x = lerp(u.x, p.x, clamp(dt * 6, 0, 1));
+      u.y = lerp(u.y, p.y, clamp(dt * 6, 0, 1));
+      for (const e of G.enemies) {
+        if (!e.dead && dist(e.x, e.y, u.x, u.y) < u.radius * 1.2) {
+          e.slow = Math.max(e.slow || 0, 0.3);
+        }
+      }
+      u.tick -= dt;
+      if (u.tick <= 0) {
+        u.tick = 0.9;
+        const target = densestCluster(u.x, u.y, 150, u.radius * 1.6);
+        const tx = target ? target.x : u.x + p.facing * 140;
+        const ty = target ? target.y : u.y + rand(-80, 80);
+        G.hazards.push({
+          type: "strike",
+          x: tx,
+          y: ty,
+          r: 96 * p.stats.area,
+          delay: 0.45,
+          t: 0,
+          dmg: 72 * u.power,
+          color: "#ffb35c",
+          source: "player",
+          label: "大哥一拳",
+          icon: "哥"
+        });
+        spawnBurst(tx, ty, "#ffcf70", 12, 160, 4);
+      }
+      if (u.awake) {
+        u.pressure -= dt;
+        if (u.pressure <= 0) {
+          u.pressure = 2.2;
+          for (const e of G.enemies) {
+            if (!e.dead && dist(e.x, e.y, u.x, u.y) < u.radius * 1.35) {
+              hurtEnemy(e, 26 * u.power, { color: "#ffcf70" });
+            }
+          }
+          G.effects.push({ type: "ultRing", x: u.x, y: u.y, life: 0.5, max: 0.5, color: "#ffb35c", r: u.radius * 1.35 });
+          G.cam.shake = Math.max(G.cam.shake, 4);
+        }
+      }
+      if (u.t >= u.dur && !u.done) {
+        u.done = true;
+        for (const e of G.enemies) {
+          if (!e.dead && dist(e.x, e.y, u.x, u.y) < u.radius * 1.6) {
+            hurtEnemy(e, 210 * u.power, { color: "#ffb35c" });
+          }
+        }
+        G.effects.push({ type: "ultRing", x: u.x, y: u.y, life: 0.9, max: 0.9, color: "#ffb35c", r: u.radius * 1.7 });
+        spawnBurst(u.x, u.y, "#ffcf70", 40, 320, 5);
+        p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.12);
+        G.cam.shake = 14;
+        p.ult = null;
+        if (window.MOYU_AUDIO) window.MOYU_AUDIO.sfx("ultEnd");
+      }
     }
   }
 
@@ -1912,6 +2016,7 @@
       e.flash = Math.max(0, e.flash - dt);
       e.anim += dt * (2.2 + e.speed * 0.012);
       e.hitCooldown = Math.max(0, e.hitCooldown - dt);
+      if (e.markTimer > 0) e.markTimer = Math.max(0, e.markTimer - dt);
       if (e.slow) e.slow = Math.max(0, e.slow - dt * 0.9);
       if (e.spawn > 0) continue;
 
@@ -2127,6 +2232,11 @@
           pr.hit.add(e);
           const dmg = pr.damage;
           hurtEnemy(e, dmg, { color: pr.color, crit: pr.crit, source: pr.kind });
+          if (pr.kind === "skill" && pr.markDuration > 0) {
+            e.markTimer = Math.max(e.markTimer || 0, pr.markDuration);
+            e.markBonus = Math.max(e.markBonus || 1.12, pr.markBonus);
+            addDamageText(e.x, e.y - e.r - 14, "督办", "#ffd166", 1);
+          }
           hitSomething = true;
           if (pr.crit && G.player.stats.critExplode) {
             for (const b of G.enemies) {
@@ -2209,6 +2319,7 @@
   function hurtEnemy(e, dmg, opts) {
     if (e.dead || dmg <= 0) return;
     const o = opts || {};
+    if (e.markTimer > 0) dmg *= e.markBonus || 1.12;
     e.hp -= dmg;
     e.flash = 0.09;
     G.damageDealt += dmg;
@@ -2324,6 +2435,7 @@
       }
     }
     let dmg = amount * (1 - s.dr);
+    if (p.ult && p.ult.type === "peng") dmg *= p.ult.guard || 0.75;
     if (p.shield > 0) {
       const absorbed = Math.min(p.shield, dmg);
       p.shield -= absorbed;
@@ -2538,12 +2650,42 @@
       }
       G.player.invuln = Math.max(G.player.invuln, 1.2);
       spawnBurst(G.player.x, G.player.y - 16, "#ffd166", 22, 200, 4);
+      if (G.run.level >= D.AWAKEN_LEVEL && !G.run.awakened) awakenParty();
       if (window.MOYU_AUDIO) window.MOYU_AUDIO.sfx("level");
       if (G.state === "playing") {
         G.state = "levelup";
         showNextLevelUp();
       }
     }
+  }
+
+  function awakenParty() {
+    G.run.awakened = true;
+    computeStats(true);
+    const names = [];
+    for (const pl of G.players) {
+      if (!pl) continue;
+      pl.awake = true;
+      pl.invuln = Math.max(pl.invuln, 2.5);
+      const aw = pl.char && pl.char.awakening;
+      if (aw) names.push(pl.char.name + "「" + aw.name + "」");
+      G.effects.push({ type: "ultRing", x: pl.x, y: pl.y, life: 1.1, max: 1.1, color: "#ffd166", r: 180 });
+      spawnBurst(pl.x, pl.y - 10, "#ffd166", 30, 240, 5);
+    }
+    G.cam.shake = 14;
+    G.pendingAwakening = {
+      names,
+      name: G.run.char.awakening ? G.run.char.awakening.name : "",
+      desc: G.run.char.awakening ? G.run.char.awakening.desc : ""
+    };
+    toast("Lv.24 觉醒 · " + names.join(" / "), "gold");
+    emit("awakening", {
+      level: G.run.level,
+      names,
+      charId: G.run.charId,
+      awakening: G.run.char.awakening || null
+    });
+    if (window.MOYU_AUDIO) window.MOYU_AUDIO.sfx("awake");
   }
 
   /* ============================================================
@@ -2602,9 +2744,12 @@
 
   function showNextLevelUp() {
     G.choices = rollChoices();
+    const awakening = G.pendingAwakening || null;
+    G.pendingAwakening = null;
     emit("levelup", {
       level: G.run.level,
       max: MAX_LEVEL,
+      awakening,
       choices: G.choices.map((c) => ({
         id: c.card.id,
         name: c.card.name,
@@ -2659,9 +2804,12 @@
   function rerollChoices() {
     if (G.state !== "levelup") return;
     G.choices = rollChoices();
+    const awakening = G.pendingAwakening || null;
+    G.pendingAwakening = null;
     emit("levelup", {
       level: G.run.level,
       max: MAX_LEVEL,
+      awakening,
       choices: G.choices.map((c) => ({
         id: c.card.id,
         name: c.card.name,
@@ -3104,9 +3252,10 @@
     const base = Math.max(2.6, Math.min(5.2, G.vh / 900 * 4.8));
     const groundY = G.vh * 0.77;
     const chars = G.vw > 920 ? [
-      { id: "yi", x: G.vw * 0.64, flip: 1, phase: 0, scale: base * 1.06 },
-      { id: "rui", x: G.vw * 0.77, flip: -1, phase: 1.4, scale: base },
-      { id: "ji", x: G.vw * 0.895, flip: 1, phase: 2.5, scale: base * 1.02 }
+      { id: "yi", x: G.vw * 0.58, flip: 1, phase: 0, scale: base * 1.06 },
+      { id: "rui", x: G.vw * 0.69, flip: -1, phase: 1.4, scale: base },
+      { id: "ji", x: G.vw * 0.80, flip: 1, phase: 2.5, scale: base * 1.02 },
+      { id: "peng", x: G.vw * 0.90, flip: -1, phase: 3.6, scale: base * 1.04 }
     ] : [];
     for (const c of chars) {
       const bob = Math.sin(G.time * 1.8 + c.phase) * 4;
@@ -3295,7 +3444,7 @@
 
     // aura
     if (p.ult) {
-      const col = p.ult.type === "yi" ? "#ffd166" : p.ult.type === "rui" ? "#72d5ff" : "#b89cff";
+      const col = p.ult.type === "yi" ? "#ffd166" : p.ult.type === "rui" ? "#72d5ff" : p.ult.type === "peng" ? "#ffb35c" : "#b89cff";
       ctx.save();
       ctx.globalAlpha = 0.16 + Math.sin(G.time * 8) * 0.05;
       ctx.fillStyle = col;
@@ -3409,6 +3558,22 @@
       }
       ctx.restore();
 
+      // 督办标记：被彭总点名过的怪物，受到伤害提高
+      if (e.markTimer > 0 || e.mark) {
+        ctx.save();
+        ctx.translate(e.x, e.y - h * 0.62 - 9 + Math.sin(G.time * 6 + e.anim) * 1.5);
+        ctx.globalAlpha = 0.9;
+        ctx.fillStyle = "#0b0c14";
+        ctx.fillRect(-10, -7, 20, 11);
+        ctx.fillStyle = "#ffd166";
+        ctx.fillRect(-9, -6, 18, 9);
+        ctx.fillStyle = "#3a2a12";
+        ctx.font = '7px "Ark Pixel", monospace';
+        ctx.textAlign = "center";
+        ctx.fillText("SK", 0, 1);
+        ctx.restore();
+      }
+
       // elite hp
       if (e.elite && !e.boss) {
         const pct = clamp(e.hp / e.maxHp, 0, 1);
@@ -3506,6 +3671,16 @@
         A.R(ctx, -4, -4, 8, 8, pr.color);
         A.R(ctx, -4, -4, 8, 1, "rgba(255,255,255,.5)");
         A.R(ctx, -2, -1, 4, 1, "rgba(0,0,0,.35)");
+      } else if (pr.kind === "skill") {
+        ctx.rotate(pr.angle * 0.25 + Math.sin(pr.angle) * 0.15);
+        A.R(ctx, -7, -8, 14, 16, "#0b0c14");
+        A.R(ctx, -6, -7, 12, 14, "#e9dcc0");
+        A.R(ctx, -6, -7, 12, 2, "#c44550");
+        A.R(ctx, -4, -3, 7, 1, "#8d826c");
+        A.R(ctx, -4, 0, 8, 1, "#8d826c");
+        A.R(ctx, -4, 3, 5, 1, "#8d826c");
+        A.R(ctx, -5, -9, 5, 2, "#ffd166");
+        A.R(ctx, 3, 4, 6, 6, "rgba(255,209,102,.22)");
       } else if (pr.kind === "wrench") {
         ctx.rotate(pr.angle);
         A.R(ctx, -6, -2, 12, 4, "#aab4c2");
@@ -3758,6 +3933,7 @@
     if (!u) return;
     if (u.type === "yi") drawYiUlt(ctx, u);
     else if (u.type === "rui") drawRuiUlt(ctx, u);
+    else if (u.type === "peng") drawPengUlt(ctx, u);
     // Ji's conference table is drawn beneath the actors (see renderWorld)
   }
 
@@ -3971,6 +4147,123 @@
     ctx.restore();
   }
 
+  function drawPengUlt(ctx, u) {
+    const bob = Math.sin(G.time * 2) * 3;
+    const pulse = 0.5 + Math.sin(G.time * 5) * 0.12;
+    ctx.save();
+    ctx.translate(u.x, u.y);
+    // 地面气场
+    ctx.globalAlpha = 0.13;
+    ctx.fillStyle = "#ffb35c";
+    ctx.beginPath();
+    ctx.arc(0, 0, u.radius, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 0.55;
+    ctx.strokeStyle = "#ffb35c";
+    ctx.lineWidth = 2;
+    ctx.setLineDash([10, 7]);
+    ctx.beginPath();
+    ctx.arc(0, 0, u.radius * 1.1, G.time * 0.4, G.time * 0.4 + Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // 大哥法相：半透明巨大身影站在彭总身后
+    ctx.save();
+    ctx.translate(0, -70);
+    ctx.scale(0.88, 0.88);
+    ctx.globalAlpha = 0.34;
+    ctx.fillStyle = "#100c16";
+    ctx.beginPath();
+    ctx.moveTo(-78, 38);
+    ctx.lineTo(-68, -46);
+    ctx.lineTo(-34, -74);
+    ctx.lineTo(34, -74);
+    ctx.lineTo(68, -46);
+    ctx.lineTo(78, 38);
+    ctx.closePath();
+    ctx.fill();
+    ctx.globalAlpha = 0.22;
+    ctx.fillStyle = "#ffcf70";
+    ctx.beginPath();
+    ctx.moveTo(-70, 36);
+    ctx.lineTo(-61, -42);
+    ctx.lineTo(-30, -66);
+    ctx.lineTo(30, -66);
+    ctx.lineTo(61, -42);
+    ctx.lineTo(70, 36);
+    ctx.closePath();
+    ctx.fill();
+
+    // 头和墨镜
+    ctx.globalAlpha = 0.3;
+    ctx.fillStyle = "#ffcf70";
+    ctx.fillRect(-27, -142 + bob, 54, 52);
+    ctx.globalAlpha = 0.5;
+    ctx.fillStyle = "#16101e";
+    ctx.fillRect(-24, -119 + bob, 18, 10);
+    ctx.fillRect(6, -119 + bob, 18, 10);
+    ctx.fillRect(-6, -116 + bob, 12, 3);
+    ctx.globalAlpha = 0.6;
+    ctx.fillStyle = "#ffd166";
+    ctx.fillRect(-26, -146 + bob, 52, 6);
+    // 金链子
+    ctx.fillStyle = "#ffd166";
+    for (let i = 0; i < 7; i++) {
+      ctx.fillRect(-24 + i * 8, -70 + Math.sin(i * 0.9) * 3 + bob, 5, 4);
+    }
+    // 领带
+    ctx.globalAlpha = 0.42;
+    ctx.fillStyle = "#c44550";
+    ctx.beginPath();
+    ctx.moveTo(-6, -62 + bob);
+    ctx.lineTo(6, -62 + bob);
+    ctx.lineTo(9, 26 + bob);
+    ctx.lineTo(0, 42 + bob);
+    ctx.lineTo(-9, 26 + bob);
+    ctx.closePath();
+    ctx.fill();
+
+    // 法相威压：环绕的金色拳风
+    ctx.globalAlpha = pulse;
+    ctx.strokeStyle = "#ffcf70";
+    ctx.lineWidth = 2;
+    for (let i = 0; i < 4; i++) {
+      const a = G.time * 0.8 + (i / 4) * Math.PI * 2;
+      ctx.beginPath();
+      ctx.arc(0, -60, 74 + Math.sin(G.time * 3 + i) * 8, a, a + 0.5);
+      ctx.stroke();
+    }
+
+    ctx.restore();
+
+    // 浮空督办单
+    ctx.font = '8px "Ark Pixel", monospace';
+    ctx.textAlign = "center";
+    for (let i = 0; i < 5; i++) {
+      const a = G.time * 0.5 + (i / 5) * Math.PI * 2;
+      const rx = Math.cos(a) * u.radius * 0.95;
+      const ry = Math.sin(a) * u.radius * 0.55 - 20;
+      ctx.save();
+      ctx.translate(rx, ry);
+      ctx.rotate(a + Math.PI / 2);
+      ctx.globalAlpha = 0.8;
+      ctx.fillStyle = "#f2e8d1";
+      ctx.fillRect(-10, -7, 20, 14);
+      ctx.fillStyle = "#c44550";
+      ctx.fillRect(-8, -5, 16, 2);
+      ctx.fillStyle = "#8d826c";
+      ctx.fillRect(-8, -1, 12, 1);
+      ctx.fillRect(-8, 2, 9, 1);
+      ctx.restore();
+    }
+
+    ctx.globalAlpha = 0.92;
+    ctx.fillStyle = "#ffe2b0";
+    ctx.font = '11px "Ark Pixel", monospace';
+    ctx.fillText("大哥法相 · 二把手降临", 0, -u.radius * 0.72);
+    ctx.restore();
+  }
+
   function drawParticles(ctx) {
     for (const p of G.particles) {
       const a = clamp(p.life / p.max, 0, 1);
@@ -4065,7 +4358,8 @@
         flash: e.flash > 0 ? 1 : 0,
         spawn: Math.round((e.spawn || 0) * 100) / 100,
         slow: Math.round((e.slow || 0) * 100) / 100,
-        phase: !!e.phase
+        phase: !!e.phase,
+        mark: e.markTimer > 0
       })),
       projectiles: G.projectiles.map((p) => ({
         kind: p.kind, x: Math.round(p.x), y: Math.round(p.y), angle: p.angle,
@@ -4180,6 +4474,7 @@
         spawn: e.spawn || 0,
         slow: e.slow || 0,
         phase: !!e.phase,
+        mark: !!e.mark,
         dead: false
       };
     });
@@ -4236,6 +4531,8 @@
       xp: G.run ? Math.floor(G.run.xp) : 0,
       xpNeed: maxed ? 0 : xpNeed(level),
       maxed,
+      awake: level >= D.AWAKEN_LEVEL,
+      awakeName: ch.awakening ? ch.awakening.name : "",
       floorCode: floor.code,
       floorName: floor.name,
       floorMod: floor.modDesc,
@@ -4341,6 +4638,8 @@
       color: G.run.char.color,
       level: G.run.level,
       maxLevel: MAX_LEVEL,
+      awake: G.run.level >= D.AWAKEN_LEVEL,
+      awakeName: G.run.char.awakening ? G.run.char.awakening.name : "",
       hp: Math.max(0, Math.ceil(p.hp)),
       maxHp: Math.round(p.maxHp),
       shield: Math.ceil(p.shield || 0),
@@ -4450,7 +4749,8 @@
     pushHud,
     debug: {
       start(charId, floor) {
-        newRun(charId || "yi", charId === "rui" ? "瑞哥儿" : charId === "ji" ? "吉哥" : "易公子");
+        const id = charId || "yi";
+        newRun(id, (D.CHARS[id] || D.CHARS.yi).name);
         if (floor && floor > 1) {
           G.run.floorIndex = floor - 1;
           startFloor(floor - 1, "next");

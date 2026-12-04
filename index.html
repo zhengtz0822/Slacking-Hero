@@ -28,6 +28,7 @@
             <div class="hud-name-row">
               <span class="hud-nick" id="hudNick">易公子</span>
               <span class="hud-role" id="hudRole">知识建设办公室 · 副主任</span>
+              <span class="hud-awake is-hidden" id="hudAwake">觉醒</span>
             </div>
             <div class="meter meter-hp">
               <div class="meter-fill" id="hpFill"></div>
@@ -146,7 +147,7 @@
           <button class="pixel-btn quiet" id="btnTitleHelp"><span>操作说明</span><i>HOW TO</i></button>
         </div>
         <div class="title-footnote">
-          <span>每层清理 <b>1000</b> 只怪物</span><i></i><span>等级上限 <b>45</b></span><i></i><span>升级三选一</span>
+          <span>每层清理 <b>1000</b> 只怪物</span><i></i><span>等级上限 <b>45</b></span><i></i><span><b>Lv.24</b> 觉醒</span><i></i><span>升级三选一</span>
         </div>
       </div>
 
@@ -201,6 +202,11 @@
               <p id="filePassiveDesc"></p>
             </div>
           </div>
+          <div class="file-awake" id="fileAwakeCard">
+            <div class="file-awake-head"><span>AWAKENING · 觉醒</span><b>LV.24 解锁</b></div>
+            <strong id="fileAwakeName">标准即真理</strong>
+            <p id="fileAwakeDesc"></p>
+          </div>
           <div class="file-unique" id="fileUnique"></div>
           <div class="file-gossip" id="fileGossip"></div>
           <div class="file-extra" id="fileExtra">
@@ -251,6 +257,11 @@
           <span class="eyebrow">LEVEL UP · 摸鱼顿悟</span>
           <h2>选一个，继续摸</h2>
           <p>升级只有三选一，成年人的世界没有全都要。</p>
+          <div class="lvup-awake is-hidden" id="lvupAwake">
+            <span>AWAKENING · Lv.24 觉醒</span>
+            <b id="lvupAwakeName"></b>
+            <i id="lvupAwakeDesc"></i>
+          </div>
         </div>
         <div class="lvup-cap">等级上限<br /><b>45</b></div>
       </div>
@@ -411,6 +422,7 @@
             <ul>
               <li>每层清理 <b>1000</b> 只怪物，坐电梯进入下一层。</li>
               <li>击杀掉落经验，升级触发<b>三选一</b>技能，等级上限 45。</li>
+              <li>达到 <b>Lv.24</b> 自动觉醒，获得该角色的觉醒技能。</li>
               <li>每层有部门减益和不同怪物，第 5 层与第 10 层有部门级 Boss。</li>
               <li>死亡会回到<b>本层起点</b>，等级和技能一起回滚。</li>
             </ul>

@@ -491,7 +491,7 @@ function cleanName(n) {
 }
 
 function cleanChar(c) {
-  return ["yi", "rui", "ji"].includes(c) ? c : "yi";
+  return ["yi", "rui", "ji", "peng"].includes(c) ? c : "yi";
 }
 
 function closeClient(client) {

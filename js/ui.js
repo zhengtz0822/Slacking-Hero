@@ -56,19 +56,25 @@
       "<b>优先</b>「手册加厚」「流程分支」，让流程手册越写越厚、越打越散。",
       "<b>分裂</b>「流程分支」满级后每一页首次命中都会裂成两页，怪越密越强。",
       "<b>必杀</b>流程落地会展开流程蓝图；怪密时手动按 E。",
-      "<b>被动</b>知识沉淀提供 +25% 经验，升级比同事快半步。"
+      "<b>觉醒</b>Lv.24「标准即真理」：穿透 +2、分裂概率 +25%，分裂页更痛。"
     ],
     rui: [
       "<b>优先</b>「需求镀金」「需求裂变」，用攻速和分裂淹没一切。",
       "<b>裂变</b>「需求裂变」满级后每张便签首次命中都会裂成两张子便签。",
       "<b>必杀</b>一键上线会连打五段，怪多时再开。",
-      "<b>保命</b>「一键回滚」是底牌，死亡会自动触发。"
+      "<b>觉醒</b>Lv.24「一人产线」：攻速 +15%、并行开发 +20%，便签裂得更狠。"
     ],
     ji: [
       "<b>优先</b>「自动化产线」「咖啡因过载」，先铺炮台。",
       "<b>必杀</b>紧急会议把怪拉成一桌，接炮台火力。",
       "<b>站位</b>炮台会自动上班，你负责把怪引到射程里。",
-      "<b>成长</b>炮台上限靠产线，3 座以后是质变。"
+      "<b>觉醒</b>Lv.24「无人值守」：炮台上限 +2、攻速 +25%、弹射 +1。"
+    ],
+    peng: [
+      "<b>优先</b>「督办加急」「标记复盘」，先把督办标记铺满。",
+      "<b>标记</b>被督办的怪物受到的所有伤害 +12%，队友输出也能吃到。",
+      "<b>必杀</b>大哥法相会持续锤击怪群；法相期间彭总减伤 25%。",
+      "<b>觉醒</b>Lv.24「法相真身」：法相更久、减伤更高，还会降下大哥威压。"
     ]
   };
 
@@ -87,6 +93,11 @@
       ["大背头一梳，会就开完了。", "—— 全体同事"],
       ["不戴眼镜，但什么都看得清。", "—— 行政"],
       ["中年发福，是会议养的。", "—— 领导（画饼中）"]
+    ],
+    peng: [
+      ["以前在易公子手下，现在在“大哥”手下。", "—— 前同事"],
+      ["每周五准时催 SKILL，比打卡机还准。", "—— 业务部门"],
+      ["瘦过，真的瘦过。", "—— 老照片"]
     ]
   };
 
@@ -622,10 +633,6 @@
       const cv = card.querySelector("canvas");
       A.paintPortrait(cv, ch.id, "normal");
     });
-    const locked = document.createElement("div");
-    locked.className = "char-card locked";
-    locked.innerHTML = '<div class="locked-inner"><b>?</b>新同事岗位录入中<br /><span>「听说下个月还有个狠人」</span></div>';
-    roster.appendChild(locked);
   }
 
   function mixHex(a, b, t) {
@@ -646,7 +653,7 @@
     });
     const file = $("operatorFile");
     file.style.setProperty("--char", ch.color);
-    file.style.setProperty("--watermark", JSON.stringify({ yi: "流", rui: "全", ji: "管" }[id] || "摸"));
+    file.style.setProperty("--watermark", JSON.stringify({ yi: "流", rui: "全", ji: "管", peng: "总" }[id] || "摸"));
     $("fileRole").textContent = ch.role;
     $("fileName").textContent = ch.name;
     $("fileQuote").textContent = ch.quote;
@@ -670,6 +677,10 @@
     $("fileUltDesc").textContent = ch.ultimate.desc;
     $("filePassive").textContent = ch.passive.name;
     $("filePassiveDesc").textContent = ch.passive.desc;
+    const aw = ch.awakening || {};
+    $("fileAwakeName").textContent = aw.name || "";
+    $("fileAwakeDesc").textContent = aw.desc || "";
+    $("fileAwakeCard").style.display = aw.name ? "" : "none";
     $("fileUnique").innerHTML = "<b>岗位特性</b> · " + ch.unique;
     $("fileTips").innerHTML = (CHAR_TIPS[id] || []).map((t) => '<span class="file-tip">' + t + "</span>").join("");
     $("fileGossip").innerHTML = (CHAR_GOSSIP[id] || [])
@@ -1245,6 +1256,8 @@
     $("hudNick").textContent = d.nickname;
     $("hudRole").textContent = d.role;
     $("hudLevel").textContent = "LV." + d.level;
+    $("hudAwake").classList.toggle("is-hidden", !d.awake);
+    $("hudAwake").title = d.awake ? "觉醒 · " + (d.awakeName || "") : "";
     const hpPct = clamp(d.hp / Math.max(1, d.maxHp), 0, 1) * 100;
     $("hpFill").style.width = hpPct + "%";
     $("hpText").textContent = d.shield > 0
@@ -1365,6 +1378,13 @@
     $("lvupFrom").textContent = Math.max(1, d.level - 1);
     $("lvupTo").textContent = d.level;
     UI.currentCardLevel = d.level;
+    if (d.awakening) {
+      $("lvupAwakeName").textContent = d.awakening.name || "";
+      $("lvupAwakeDesc").textContent = d.awakening.desc || "";
+      $("lvupAwake").classList.remove("is-hidden");
+    } else {
+      $("lvupAwake").classList.add("is-hidden");
+    }
     const grid = $("choiceGrid");
     grid.innerHTML = "";
     d.choices.forEach((c, i) => {
