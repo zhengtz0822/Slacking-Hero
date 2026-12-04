@@ -1640,7 +1640,7 @@
         x: p.x,
         y: p.y
       };
-      toast("大哥法相 · 二把手降临", "gold");
+      toast("大哥救我 · 二把手降临", "gold");
     }
     spawnBurst(p.x, p.y - 10, "#ffd166", 26, 220, 5);
     G.effects.push({ type: "ultRing", x: p.x, y: p.y, life: 0.7, max: 0.7, color: "#ffd166", r: 20 });
@@ -4167,7 +4167,7 @@
     ctx.stroke();
     ctx.setLineDash([]);
 
-    // 大哥法相：半透明巨大身影站在彭总身后
+    // 大哥救我：半透明巨大身影站在彭总身后
     ctx.save();
     ctx.translate(0, -70);
     ctx.scale(0.88, 0.88);
@@ -4260,7 +4260,7 @@
     ctx.globalAlpha = 0.92;
     ctx.fillStyle = "#ffe2b0";
     ctx.font = '11px "Ark Pixel", monospace';
-    ctx.fillText("大哥法相 · 二把手降临", 0, -u.radius * 0.72);
+    ctx.fillText("大哥救我 · 二把手降临", 0, -u.radius * 0.72);
     ctx.restore();
   }
 
