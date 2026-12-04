@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#10111d" />
+  <meta name="description" content="摸鱼勇者 · 工位无尽：一款同事内部摸鱼肉鸽游戏。选岗位、清 1000 怪、升级三选一，五层楼杀出一条下班路。" />
+  <title>摸鱼勇者 · 工位无尽</title>
+  <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAxNiAxNicgc2hhcGUtcmVuZGVyaW5nPSdjcmlzcEVkZ2VzJz48cmVjdCB3aWR0aD0nMTYnIGhlaWdodD0nMTYnIGZpbGw9JyMwYjBkMTYnLz48cGF0aCBmaWxsPScjNDhlMGM4JyBkPSdNMyA3aDZ2Mkgzek05IDVoMnY2SDl6TTExIDZoMnY0aC0yek0xIDZoMnY0SDF6TTIgNWgxdjFIMnpNMiAxMGgxdjFIMnonLz48cmVjdCB4PSc0JyB5PSc3JyB3aWR0aD0nMScgaGVpZ2h0PScxJyBmaWxsPScjMGIwZDE2Jy8+PHJlY3QgeD0nMTAnIHk9JzcnIHdpZHRoPScxJyBoZWlnaHQ9JzEnIGZpbGw9JyNmZmQxNjYnLz48L3N2Zz4=" />
+  <link rel="stylesheet" href="css/font.css" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div id="app">
+    <canvas id="gameCanvas" aria-label="摸鱼勇者游戏画面"></canvas>
+    <div class="crt" aria-hidden="true"></div>
+    <div class="vignette" aria-hidden="true"></div>
+
+    <!-- ===================== HUD ===================== -->
+    <div id="hud" class="hud is-hidden" aria-live="polite">
+      <div class="hud-top">
+        <div class="hud-player pixel-panel">
+          <div class="hud-portrait">
+            <canvas id="hudAvatar" width="80" height="96"></canvas>
+            <span class="hud-lv" id="hudLevel">LV.1</span>
+          </div>
+          <div class="hud-vitals">
+            <div class="hud-name-row">
+              <span class="hud-nick" id="hudNick">易公子</span>
+              <span class="hud-role" id="hudRole">知识建设办公室 · 副主任</span>
+            </div>
+            <div class="meter meter-hp">
+              <div class="meter-fill" id="hpFill"></div>
+              <div class="meter-ticks"></div>
+              <span class="meter-label" id="hpText">120 / 120</span>
+            </div>
+            <div class="meter meter-xp">
+              <div class="meter-fill" id="xpFill"></div>
+              <span class="meter-label" id="xpText">0 / 35</span>
+            </div>
+          </div>
+        </div>
+
+        <div id="allyHud" class="ally-hud pixel-panel is-hidden">
+          <div class="ally-portrait"><canvas id="allyAvatar" width="80" height="96"></canvas><span id="allyDown">DOWN</span></div>
+          <div class="ally-info">
+            <div class="ally-name-row"><b id="allyName">队友</b><span id="allyRole">岗位</span></div>
+            <div class="ally-bar"><div id="allyHpFill"></div></div>
+            <span class="ally-hp" id="allyHpText">100 / 100</span>
+          </div>
+        </div>
+
+        <div class="hud-floor pixel-panel">
+          <span class="floor-code" id="floorCode">1F</span>
+          <div class="floor-meta">
+            <strong id="floorName">需求沼泽</strong>
+            <span id="floorMod">需求池已溢出</span>
+          </div>
+          <span class="hud-timer" id="hudTimer">00:00</span>
+        </div>
+
+        <div class="hud-right">
+          <div class="hud-kills pixel-panel">
+            <div class="kill-top"><span>本层清理</span><b id="killText">0 / 1000</b></div>
+            <div class="kill-bar"><div id="killFill"></div><i></i></div>
+            <div class="kill-sub"><span id="runKills">累计 0</span><span id="comboMini">连击 0</span></div>
+          </div>
+          <div class="hud-buttons">
+            <button class="icon-btn" id="btnSpeed" title="游戏速度" aria-label="切换游戏速度">1×</button>
+            <button class="icon-btn" id="btnSound" title="声音开关" aria-label="声音开关">♪</button>
+            <button class="icon-btn" id="btnPause" title="暂停 (ESC)" aria-label="暂停">Ⅱ</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="bossBar" class="bossbar is-hidden">
+        <div class="bossbar-top"><span id="bossName">周报吞噬者</span><span>部门级威胁</span></div>
+        <div class="bossbar-track"><div id="bossFill"></div></div>
+      </div>
+
+      <div id="coopBanner" class="coop-banner is-hidden">
+        <span id="coopBannerTitle">队长正在选卡</span>
+        <p id="coopBannerText">等待队长继续合作…</p>
+      </div>
+
+      <div class="hud-bottom">
+        <div class="ult-card pixel-panel" id="ultCard">
+          <div class="ult-emblem" id="ultEmblem">审</div>
+          <div class="ult-body">
+            <div class="ult-title"><span>专属必杀</span><kbd>E</kbd></div>
+            <strong id="ultName">流程落地</strong>
+            <div class="ult-meter"><div id="ultFill"></div><span id="ultReady">充能 0%</span></div>
+          </div>
+        </div>
+
+        <div class="dash-card pixel-panel">
+          <kbd>SPACE</kbd>
+          <div class="dash-body">
+            <strong>带薪冲刺</strong>
+            <div class="dash-meter"><div id="dashFill"></div></div>
+          </div>
+        </div>
+
+        <div class="build-strip" id="buildStrip"></div>
+      </div>
+
+      <div id="mobileControls" class="mobile-controls" aria-hidden="true">
+        <div id="joystick" class="joystick" aria-label="移动摇杆">
+          <div class="joystick-ring"></div>
+          <div id="joystickThumb" class="joystick-thumb"></div>
+        </div>
+        <div class="mobile-actions">
+          <button id="btnMobileDash" class="mobile-action dash" aria-label="冲刺">冲</button>
+          <button id="btnMobileUlt" class="mobile-action ult" aria-label="必杀">必杀</button>
+        </div>
+      </div>
+
+      <div class="combo-pop" id="comboPop"><b id="comboNum">0</b><span>连击</span></div>
+      <div class="toast-stack" id="toastStack"></div>
+      <div class="floor-progress-line"><div id="floorProgressFill"></div></div>
+    </div>
+
+    <!-- ===================== TITLE ===================== -->
+    <section id="screenTitle" class="screen screen-title">
+      <div class="title-topbar">
+        <div class="build-tag"><i></i> INTERNAL BUILD · 摸鱼事业部</div>
+        <div class="title-top-actions">
+          <button class="mini-btn" id="titleSound" aria-label="声音开关">♪ SOUND ON</button>
+          <button class="mini-btn" id="titleFullscreen" aria-label="全屏">⛶ 全屏</button>
+        </div>
+      </div>
+
+      <div class="title-copy">
+        <div class="title-kicker">OFFICE ROGUE · 工位无尽</div>
+        <h1 class="game-logo" aria-label="摸鱼勇者">
+          <span class="logo-line logo-line-1">摸鱼</span>
+          <span class="logo-line logo-line-2">勇者</span>
+          <span class="logo-spark s1">✦</span>
+          <span class="logo-spark s2">✦</span>
+        </h1>
+        <p class="title-sub">工位无尽，摸鱼有光。<br />在 1000 只需求怪里，杀出一条下班路。</p>
+        <div class="title-actions">
+          <button class="pixel-btn primary big" id="btnStart"><span>开始摸鱼</span><i>START</i></button>
+          <button class="pixel-btn coop big" id="btnCoop"><span>联机合作</span><i>2P CO-OP</i></button>
+          <button class="pixel-btn big" id="btnContinue"><span>继续摸鱼</span><i>CONTINUE</i></button>
+          <button class="pixel-btn quiet" id="btnTitleHelp"><span>操作说明</span><i>HOW TO</i></button>
+        </div>
+        <div class="title-footnote">
+          <span>每层清理 <b>1000</b> 只怪物</span><i></i><span>等级上限 <b>24</b></span><i></i><span>升级三选一</span>
+        </div>
+      </div>
+
+      <div class="title-credits">
+        <span id="titleVersion">v1.1 · 工位无尽</span>
+        <span>本故事纯属虚构，如有雷同，都是同事。</span>
+      </div>
+      <div class="title-controls-hint"><kbd>WASD</kbd> 移动 <kbd>SPACE</kbd> 冲刺 <kbd>E</kbd> 必杀 <kbd>ESC</kbd> 暂停</div>
+    </section>
+
+    <!-- ===================== CHARACTER SELECT ===================== -->
+    <section id="screenSelect" class="screen screen-select is-hidden">
+      <div class="select-head">
+        <button class="back-btn" id="btnBackTitle">← 大厅</button>
+        <div class="select-heading">
+          <span class="eyebrow">TODAY'S TEAM</span>
+          <h2>选择今日摸鱼搭子</h2>
+        </div>
+        <div class="select-save">摸鱼执照 <b id="starCount">★ 0 / 15</b></div>
+      </div>
+
+      <div class="select-layout">
+        <div class="roster" id="roster"></div>
+
+        <aside class="operator-file pixel-panel" id="operatorFile">
+          <div class="file-tab">PERSONNEL FILE · 内部资料</div>
+          <div class="file-top">
+            <div class="file-portrait"><canvas id="filePortrait" width="320" height="384"></canvas><span class="file-stamp">APPROVED</span></div>
+            <div class="file-id">
+              <span class="file-role" id="fileRole">知识建设办公室 · 副主任</span>
+              <h3 id="fileName">易公子</h3>
+              <p class="file-quote" id="fileQuote">“这个需求，先走个流程。”</p>
+              <div class="file-tags" id="fileTags"></div>
+            </div>
+          </div>
+          <div class="file-bars" id="fileBars"></div>
+          <p class="file-bio" id="fileBio"></p>
+          <div class="file-kits">
+            <div class="kit-card weapon">
+              <span class="kit-label">普攻 · WEAPON</span>
+              <strong id="fileWeapon">流程手册</strong>
+              <p id="fileWeaponDesc"></p>
+            </div>
+            <div class="kit-card ultimate">
+              <span class="kit-label">专属必杀 · ULTIMATE</span>
+              <strong id="fileUlt">流程落地</strong>
+              <p id="fileUltDesc"></p>
+            </div>
+            <div class="kit-card passive">
+              <span class="kit-label">岗位被动 · PASSIVE</span>
+              <strong id="filePassive">知识沉淀</strong>
+              <p id="filePassiveDesc"></p>
+            </div>
+          </div>
+          <div class="file-unique" id="fileUnique"></div>
+          <div class="file-gossip" id="fileGossip"></div>
+          <div class="file-extra" id="fileExtra">
+            <div class="file-extra-head"><span>摸鱼建议 / FIELD NOTES</span><i class="barcode"></i></div>
+            <div class="file-tips" id="fileTips"></div>
+          </div>
+        </aside>
+      </div>
+
+      <div class="deploy-bar pixel-panel">
+        <div class="nick-field">
+          <label for="nickname">摸鱼代号</label>
+          <div class="nick-input-wrap">
+            <input id="nickname" maxlength="10" autocomplete="off" spellcheck="false" value="易公子" />
+            <button id="btnDice" title="随机起名">随机</button>
+          </div>
+          <span class="nick-tip">最多 10 个字，别让领导看见。</span>
+        </div>
+        <div class="deploy-brief">
+          <span class="brief-label">本次出差</span>
+          <strong>5 层 · 5000 只怪 · 一条命</strong>
+          <span>每层清怪 1000，升级抽技能三选一，等级上限 24。</span>
+        </div>
+        <button class="pixel-btn primary deploy-btn" id="btnDeploy"><span>出勤！</span><i>CLOCK IN</i></button>
+      </div>
+    </section>
+
+    <!-- ===================== INTRO ===================== -->
+    <div id="overlayIntro" class="overlay intro-overlay is-hidden">
+      <div class="intro-panel">
+        <div class="intro-floor" id="introFloor">1F</div>
+        <span class="eyebrow">NOW ENTERING</span>
+        <h2 id="introName">需求沼泽</h2>
+        <p id="introSub">这里的需求会繁殖，先清一千个再说。</p>
+        <div class="intro-rule"></div>
+        <div class="intro-objective"><span>本层指标</span><b>物理清理 1000 只怪物</b></div>
+        <div class="intro-mod" id="introMod">部门减益：需求池溢出</div>
+        <div class="intro-count" id="introCount">3</div>
+        <button class="pixel-btn primary" id="btnIntroSkip"><span>开始挨打</span> <i>SKIP</i></button>
+      </div>
+    </div>
+
+    <!-- ===================== LEVEL UP ===================== -->
+    <div id="overlayLevelup" class="overlay levelup-overlay is-hidden">
+      <div class="levelup-head">
+        <div class="lv-badge">LV.<b id="lvupFrom">1</b><span>→</span><b id="lvupTo">2</b></div>
+        <div>
+          <span class="eyebrow">LEVEL UP · 摸鱼顿悟</span>
+          <h2>选一个，继续摸</h2>
+          <p>升级只有三选一，成年人的世界没有全都要。</p>
+        </div>
+        <div class="lvup-cap">等级上限<br /><b>24</b></div>
+      </div>
+      <div class="choice-grid" id="choiceGrid"></div>
+      <div class="levelup-foot"><span>按 <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> 快速选择</span><span id="lvupRerollWrap"></span></div>
+    </div>
+
+    <!-- ===================== PAUSE ===================== -->
+    <div id="overlayPause" class="overlay pause-overlay is-hidden">
+      <div class="pause-panel pixel-panel">
+        <div class="pause-head">
+          <div><span class="eyebrow">PAUSED · 带薪暂停</span><h2 id="pauseTitle">摸鱼中，勿扰</h2></div>
+          <button class="icon-btn" id="btnResumeX" aria-label="继续">×</button>
+        </div>
+        <p class="pause-quote" id="pauseQuote">“我去倒杯水，你们先打着。”</p>
+        <div class="pause-stats" id="pauseStats"></div>
+        <div class="pause-build">
+          <div class="pause-section-title"><span>当前 Build</span><b id="pauseBuildCount">0 / 24</b></div>
+          <div class="build-list" id="pauseBuildList"></div>
+        </div>
+        <div class="settings-grid">
+          <button class="setting-toggle" data-setting="sound"><span>声音</span><b>ON</b></button>
+          <button class="setting-toggle" data-setting="shake"><span>画面震动</span><b>ON</b></button>
+          <button class="setting-toggle" data-setting="autoUlt"><span>自动必杀</span><b>ON</b></button>
+          <button class="setting-toggle" data-setting="speed"><span>游戏速度</span><b>1×</b></button>
+        </div>
+        <div class="pause-buttons">
+          <button class="pixel-btn primary" id="btnResume"><span>继续摸鱼</span><i>RESUME</i></button>
+          <button class="pixel-btn" id="btnPauseHelp"><span>操作说明</span><i>HELP</i></button>
+          <button class="pixel-btn danger" id="btnRetryLevel"><span>重开本层</span><i>RETRY</i></button>
+          <button class="pixel-btn quiet" id="btnQuitRun"><span>收工回大厅</span><i>SAVE &amp; QUIT</i></button>
+        </div>
+        <div class="pause-hint">进度会自动保存在每层起点。</div>
+      </div>
+    </div>
+
+    <!-- ===================== FLOOR CLEAR ===================== -->
+    <div id="overlayResult" class="overlay result-overlay is-hidden">
+      <div class="result-panel">
+        <div class="result-ribbon">FLOOR CLEAR</div>
+        <div class="result-art"><canvas id="resultPortrait" width="320" height="384"></canvas><div class="result-glow"></div></div>
+        <div class="result-copy">
+          <span class="eyebrow" id="resultFloorTag">1F · 需求沼泽</span>
+          <h2 id="resultTitle">这层，清干净了。</h2>
+          <p id="resultLine">“需求池已清空。明天还会满的。”</p>
+          <div class="result-stars" id="resultStars">★★★</div>
+          <div class="result-grid" id="resultGrid"></div>
+          <div class="result-unlock" id="resultUnlock">已解锁 2F · 代码丛林</div>
+          <div class="result-actions">
+            <button class="pixel-btn primary" id="btnNextFloor"><span>坐电梯上楼</span><i>NEXT FLOOR →</i></button>
+            <button class="pixel-btn" id="btnReplayFloor"><span>再清一遍</span><i>REPLAY</i></button>
+            <button class="pixel-btn quiet" id="btnResultQuit"><span>收工保存</span><i>QUIT</i></button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===================== DEATH ===================== -->
+    <div id="overlayDeath" class="overlay death-overlay is-hidden">
+      <div class="death-panel">
+        <div class="death-glitch" data-text="你被优化了">你被优化了</div>
+        <p class="death-sub">HR 发来一条消息：<b>“方便聊两句吗？”</b></p>
+        <div class="death-stats" id="deathStats"></div>
+        <p class="death-quote" id="deathQuote">“我以为我是来摸鱼的，结果鱼摸了我。”</p>
+        <div class="death-actions">
+          <button class="pixel-btn primary" id="btnDeathRetry"><span>从本层重来</span><i>RESPAWN</i></button>
+          <button class="pixel-btn quiet" id="btnDeathQuit"><span>卷铺盖走人</span><i>QUIT RUN</i></button>
+        </div>
+        <span class="death-tip">本层起点已存档 · 等级与技能会一起回滚</span>
+      </div>
+    </div>
+
+    <!-- ===================== VICTORY ===================== -->
+    <div id="overlayVictory" class="overlay victory-overlay is-hidden">
+      <div class="victory-rays" aria-hidden="true"></div>
+      <div class="victory-panel">
+        <span class="eyebrow">ALL FLOORS CLEARED</span>
+        <h2 class="victory-title">摸鱼成功<br /><small>而且没被抓住</small></h2>
+        <div class="victory-portrait"><canvas id="victoryPortrait" width="320" height="384"></canvas></div>
+        <p class="victory-line" id="victoryLine">你把 KPI 怪兽拍在了周报里，<br />并在下班前按下了发送。</p>
+        <div class="victory-stats" id="victoryStats"></div>
+        <div class="victory-actions">
+          <button class="pixel-btn primary" id="btnVictoryAgain"><span>再摸一次</span><i>NEW RUN</i></button>
+          <button class="pixel-btn quiet" id="btnVictoryHome"><span>回到大厅</span><i>HOME</i></button>
+        </div>
+        <div class="victory-credit">SPECIAL THANKS · 每一个还在工位上的人</div>
+      </div>
+    </div>
+
+    <!-- ===================== CO-OP LOBBY ===================== -->
+    <div id="overlayCoop" class="overlay coop-overlay is-hidden">
+      <div class="coop-panel pixel-panel">
+        <div class="pause-head">
+          <div>
+            <span class="eyebrow">ONLINE CO-OP · 在线大厅</span>
+            <h2>联机合作</h2>
+            <p class="coop-sub">进入在线大厅，看看哪些同事正在摸鱼，直接邀请一个人一起清完五层楼。</p>
+          </div>
+          <button class="icon-btn" id="btnCoopClose" aria-label="关闭">×</button>
+        </div>
+
+        <div id="coopStatus" class="coop-status">正在检查联机服务…</div>
+
+        <div id="coopSetup">
+          <div class="coop-form">
+            <label class="coop-field">
+              <span>摸鱼代号</span>
+              <input id="coopNick" maxlength="10" autocomplete="off" spellcheck="false" value="易公子" />
+            </label>
+            <div class="coop-char-pick" id="coopChars"></div>
+            <button class="pixel-btn primary coop-go" id="btnCoopGo"><span>进入在线大厅</span><i>ONLINE</i></button>
+          </div>
+          <p class="coop-help">
+            进入大厅后你会看到所有在线同事；点「邀请」，对方接受后两人直接开始合作。<br />
+            线上部署后玩家不用安装任何东西；本地 `file://` 试玩才需要先运行 <b>启动联机服务.bat</b>，再打开 <b>http://localhost:8787</b>。
+          </p>
+        </div>
+
+        <div id="coopLobby" class="coop-lobby is-hidden">
+          <div class="coop-lobby-head">
+            <div class="coop-online"><b id="coopOnlineCount">0</b><span>位同事在线</span></div>
+            <button class="pixel-btn quiet" id="btnCoopLeave"><span>离开大厅</span><i>LEAVE</i></button>
+          </div>
+
+          <div id="coopInviteBox" class="coop-invite is-hidden">
+            <div class="coop-invite-copy">
+              <span class="eyebrow">INCOMING INVITE</span>
+              <p id="coopInviteText">有同事邀请你一起摸鱼。</p>
+            </div>
+            <div class="coop-invite-actions">
+              <button class="pixel-btn primary" id="btnCoopAccept"><span>接受</span><i>ACCEPT</i></button>
+              <button class="pixel-btn quiet" id="btnCoopDecline"><span>拒绝</span><i>DECLINE</i></button>
+            </div>
+          </div>
+
+          <div class="coop-list" id="coopList"></div>
+          <p class="coop-help" id="coopLobbyHint">点在线同事右侧的「邀请」，对方接受后直接进入合作。</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===================== HELP ===================== -->
+    <div id="overlayHelp" class="overlay help-overlay is-hidden">      <div class="help-panel pixel-panel">
+        <div class="pause-head">
+          <div><span class="eyebrow">EMPLOYEE HANDBOOK</span><h2>摸鱼操作手册</h2></div>
+          <button class="icon-btn" id="btnHelpClose" aria-label="关闭">×</button>
+        </div>
+        <div class="help-grid">
+          <div class="help-block">
+            <h3>怎么动</h3>
+            <div class="key-row"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><span>或方向键移动</span></div>
+            <div class="key-row"><kbd>SPACE</kbd><span>带薪冲刺，短暂无敌</span></div>
+            <div class="key-row"><kbd>E</kbd><span>释放专属必杀</span></div>
+            <div class="key-row"><kbd>ESC</kbd><span>带薪暂停</span></div>
+          </div>
+          <div class="help-block">
+            <h3>怎么赢</h3>
+            <ul>
+              <li>每层清理 <b>1000</b> 只怪物，坐电梯进入下一层。</li>
+              <li>击杀掉落经验，升级触发<b>三选一</b>技能，等级上限 24。</li>
+              <li>每层有部门减益和不同怪物，第 5 层有部门级 Boss。</li>
+              <li>死亡会回到<b>本层起点</b>，等级和技能一起回滚。</li>
+            </ul>
+          </div>
+          <div class="help-block">
+            <h3>怎么爽</h3>
+            <ul>
+              <li>攻击全自动，专心走位、躲子弹、攒必杀。</li>
+              <li>必杀默认充满自动放，也可以按 E 手动抢节奏。</li>
+              <li>优先堆攻速、穿透和 AOE，1000 只怪不是闹着玩的。</li>
+              <li>精英怪必掉咖啡，残血时记得去捡。</li>
+            </ul>
+          </div>
+          <div class="help-block">
+            <h3>快捷键</h3>
+            <div class="key-row"><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd><span>升级选卡</span></div>
+            <div class="key-row"><kbd>M</kbd><span>静音 / 恢复</span></div>
+            <div class="key-row"><kbd>F</kbd><span>全屏</span></div>
+            <div class="key-row"><kbd>V</kbd><span>1× / 2× 速度</span></div>
+          </div>
+        </div>
+        <div class="help-foot">工作可以再找，摸鱼只有现在。</div>
+      </div>
+    </div>
+
+    <!-- ===================== QUIT CONFIRM ===================== -->
+    <div id="overlayConfirm" class="overlay confirm-overlay is-hidden">
+      <div class="confirm-panel pixel-panel">
+        <span class="eyebrow">ARE YOU SURE</span>
+        <h2 id="confirmTitle">真收工？</h2>
+        <p id="confirmText">本层进度会回到起点，已通关的楼层会保留。</p>
+        <div class="confirm-actions">
+          <button class="pixel-btn primary" id="btnConfirmYes">确认</button>
+          <button class="pixel-btn quiet" id="btnConfirmNo">再摸一会儿</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="rotateHint" class="rotate-hint">请横屏，工位更宽。</div>
+  </div>
+
+  <script src="js/data.js"></script>
+  <script src="js/art.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/net.js"></script>
+  <script src="js/game.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
