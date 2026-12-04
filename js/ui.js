@@ -93,6 +93,12 @@
       "<b>节奏</b>每第 3 次普攻会变成「上线交付」，穿透并爆炸。",
       "<b>必杀</b>「杰哥不要」把怪推远、清弹并减伤，被围住时按 E。",
       "<b>觉醒</b>Lv.24「三宝加持」：家庭护盾更强，三宝是加成。"
+    ],
+    lai: [
+      "<b>优先</b>「辣条加量」「上火」，让辣条又密又烫。",
+      "<b>加班</b>每 25 秒叠 1 层加班，攻速和伤害越来越高，别急着清太快。",
+      "<b>必杀</b>「通宵割接」攻速暴涨、身边持续灼烧，适合怪多时开。",
+      "<b>觉醒</b>Lv.24「肝帝」：加班最多 15 层，每层还额外减伤。"
     ]
   };
 
@@ -131,6 +137,11 @@
       ["需求、代码、测试、上线，一个人全包。", "—— 前同事"],
       ["最近家里三宝报到，恭喜杰哥。", "—— 全体同事"],
       ["被围住时会喊“杰哥不要”，然后真的把怪推开了。", "—— 智能体组"]
+    ],
+    lai: [
+      ["辣条厂的辣条，实施部的肝。", "—— 辣条厂前同事"],
+      ["凌晨三点还在割接，第二天九点准时到岗。", "—— 交付中心"],
+      ["他不是在加班，就是在去加班的路上。", "—— 项目经理"]
     ]
   };
 
@@ -687,7 +698,7 @@
     });
     const file = $("operatorFile");
     file.style.setProperty("--char", ch.color);
-    file.style.setProperty("--watermark", JSON.stringify({ yi: "流", rui: "全", ji: "管", peng: "总", bin: "彬", tian: "翼", jie: "杰" }[id] || "摸"));
+    file.style.setProperty("--watermark", JSON.stringify({ yi: "流", rui: "全", ji: "管", peng: "总", bin: "彬", tian: "翼", jie: "杰", lai: "赖" }[id] || "摸"));
     $("fileRole").textContent = ch.role;
     $("fileName").textContent = ch.name;
     $("fileQuote").textContent = ch.quote;
@@ -1292,6 +1303,10 @@
     $("hudLevel").textContent = "LV." + d.level;
     $("hudAwake").classList.toggle("is-hidden", !d.awake);
     $("hudAwake").title = d.awake ? "觉醒 · " + (d.awakeName || "") : "";
+    const overtime = d.overtime || 0;
+    $("hudOvertime").classList.toggle("is-hidden", overtime <= 0);
+    $("hudOvertime").textContent = "加班 x" + overtime;
+    $("hudOvertime").title = "越晚越肝：攻速 +" + (overtime * 5) + "%，伤害 +" + (overtime * 3) + "%";
     const hpPct = clamp(d.hp / Math.max(1, d.maxHp), 0, 1) * 100;
     $("hpFill").style.width = hpPct + "%";
     $("hpText").textContent = d.shield > 0

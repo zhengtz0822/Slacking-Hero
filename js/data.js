@@ -435,6 +435,65 @@
         mods: { maxHp: 20, drPct: 0.04, ultDuration: 2 }
       },
       hudQuote: "为了三宝，不能倒。"
+    },
+
+    lai: {
+      id: "lai",
+      name: "赖工",
+      en: "LAI GONG",
+      role: "交付中心 · 实施工程师",
+      department: "交付中心",
+      tagline: "白天实施，晚上上线，凌晨修 Bug。",
+      quote: "“再等我十分钟，这个补丁打完就回。”",
+      bio: "曾经在某辣条厂做员工，实施、研发、测试一条龙全都干；如今是交付工程师。喜欢加班，非常肝，弄得很晚，工位上常年备着辣条和能量饮料。别人下班他上线，别人睡觉他割接。战斗方式是把辣条当飞刀甩出去，附带上火灼烧；必杀进入「通宵割接」状态，攻速暴涨，天亮前把活干完。",
+      color: "#ff6b4a",
+      color2: "#6fa8ff",
+      difficulty: 4,
+      difficultyText: "适合越打越晚、越晚越猛，并且真的能熬的人",
+      tags: ["实施工程师", "辣条厂", "一条龙", "加班", "肝帝"],
+      stats: { 生存: 3, 输出: 5, 控场: 3, 操作: 4 },
+      base: {
+        hp: 116,
+        speed: 218,
+        damage: 7,
+        interval: 0.36,
+        projectiles: 2,
+        spread: 0.1,
+        pierce: 1,
+        crit: 0.07,
+        critMult: 1.7,
+        pickup: 118,
+        xpPct: 0,
+        areaPct: 0,
+        drPct: 0,
+        regen: 0.3
+      },
+      weapon: {
+        name: "辣条飞刀",
+        type: "strip",
+        desc: "甩出辣条飞刀，命中后让怪物「上火」持续灼烧。越加班，手越快。",
+        full: "向最近的怪物甩出两根辣条飞刀，穿透 1 个目标。命中的怪物会「上火」3 秒，持续受到灼烧伤害。"
+      },
+      ultimate: {
+        name: "通宵割接",
+        sub: "凌晨上线",
+        icon: "肝",
+        desc: "进入通宵状态：攻速大幅提升、伤害提升，身边持续灼烧怪物；结束时天亮交付爆炸。",
+        full: "进入「通宵割接」状态 8 秒：攻速 +120%、伤害 +30%、移速 -15%，身边持续灼烧周围怪物。结束时「天亮交付」爆炸并回复 10% 生命。",
+        full2: "再等我十分钟，真的就十分钟。"
+      },
+      passive: {
+        name: "越晚越肝",
+        desc: "每 25 秒获得 1 层「加班」：攻速 +5%、伤害 +3%，最多 10 层；每层都会留在本层。"
+      },
+      unique: "岗位特权：辣条附加上火灼烧；加班层数越高，攻速和伤害越高。",
+      awakening: {
+        name: "肝帝",
+        icon: "醒",
+        desc: "Lv.24 自动觉醒：加班层数上限 +5（最多 15 层），每层额外 +0.5% 减伤；最大生命 +15，「通宵割接」持续 +2 秒。",
+        mods: { maxHp: 15, drPct: 0.02, ultDuration: 2 }
+      },
+      hudQuote: "再等我十分钟。"
     }
   };
 
@@ -446,6 +505,7 @@
     bin: "彬哥哥 · 专属",
     tian: "天翼 · 专属",
     jie: "杰哥 · 专属",
+    lai: "赖工 · 专属",
     all: "通用摸鱼学"
   };
 
@@ -931,6 +991,68 @@
       flavor: "累是真的，幸福也是真的。",
       desc: "攻击速度 <b>+12%</b>，击杀回复 <b>0.1</b> 点生命。",
       mods: (l) => ({ aspdPct: 0.12 * l, healOnKill: 0.1 * l })
+    },
+
+    /* ---------------- 赖工 ---------------- */
+    {
+      id: "lai_strip",
+      owner: "lai",
+      name: "辣条加量",
+      icon: "辣",
+      type: "weapon",
+      rarity: "rare",
+      max: 5,
+      flavor: "加量不加价，加班不加工资。",
+      desc: "辣条飞刀伤害 <b>+16%</b>，每 2 级额外甩出 <b>+1</b> 根。",
+      mods: (l) => ({ dmgPct: 0.16 * l, projectiles: Math.floor(l / 2) })
+    },
+    {
+      id: "lai_burn",
+      owner: "lai",
+      name: "上火",
+      icon: "火",
+      type: "passive",
+      rarity: "epic",
+      max: 4,
+      flavor: "辣条吃多了，火气自然大。",
+      desc: "上火灼烧伤害 <b>+30%</b>，持续时间 <b>+0.5 秒</b>。",
+      mods: (l) => ({ burnPowerPct: 0.3 * l, burnDuration: 0.5 * l })
+    },
+    {
+      id: "lai_night",
+      owner: "lai",
+      name: "通宵割接",
+      icon: "夜",
+      type: "ultimate",
+      rarity: "rare",
+      max: 4,
+      flavor: "凌晨两点，正是上线的好时候。",
+      desc: "「通宵割接」持续 <b>+0.8 秒</b>，伤害 <b>+12%</b>。",
+      mods: (l) => ({ ultDuration: 0.8 * l, ultPowerPct: 0.12 * l })
+    },
+    {
+      id: "lai_liver",
+      owner: "lai",
+      name: "护肝片",
+      icon: "护",
+      type: "survival",
+      rarity: "epic",
+      max: 4,
+      flavor: "肝是消耗品，护肝片是必需品。",
+      desc: "最大生命 <b>+16</b>，受到伤害降低 <b>3%</b>，每秒回复 <b>0.1</b> 点生命。",
+      mods: (l) => ({ maxHp: 16 * l, drPct: 0.03 * l, regen: 0.1 * l })
+    },
+    {
+      id: "lai_overtime",
+      owner: "lai",
+      name: "加班费",
+      icon: "费",
+      type: "passive",
+      rarity: "rare",
+      max: 5,
+      flavor: "钱不钱的无所谓，主要是喜欢这个点下班。",
+      desc: "攻击速度 <b>+12%</b>，移动速度 <b>+4%</b>。",
+      mods: (l) => ({ aspdPct: 0.12 * l, movePct: 0.04 * l })
     },
 
     /* ---------------- 通用 ---------------- */
@@ -1704,7 +1826,8 @@
     peng: ["彭总", "彭·总助", "SKILL 督办员", "大哥的人", "每周五见", "彭副总", "法相本相", "上面有人的男人"],
     bin: ["彬哥哥", "Java 猛男", "B 罩杯后端", "来试一下", "刚结婚", "对象工厂", "Spring 胸肌", "健身房卷王"],
     tian: ["天翼", "AI 智能体", "大数据老兵", "阅女无数", "怕老婆", "矩阵管理员", "求生欲拉满", "相册清空者"],
-    jie: ["杰哥", "一条龙", "三宝爸", "杰哥不要", "智能体工程师", "需求终结者", "交付仙人", "保持距离"]
+    jie: ["杰哥", "一条龙", "三宝爸", "杰哥不要", "智能体工程师", "需求终结者", "交付仙人", "保持距离"],
+    lai: ["赖工", "辣条飞刀", "实施一条龙", "加班狂", "肝帝", "凌晨上线", "交付中心", "再等十分钟"]
   };
 
   const RANDOM_NICKS = [

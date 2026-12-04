@@ -237,6 +237,10 @@
       tone("square", 460, 720, 0.055, 0.03, t);
       tone("square", 720, 520, 0.045, 0.02, t + 0.04);
     },
+    strip(t) {
+      noise(t, 0.05, 0.04, 2400, "bandpass");
+      tone("square", 560, 320, 0.06, 0.03, t);
+    },
     deliver(t) {
       tone("square", 340, 520, 0.06, 0.035, t);
       tone("square", 520, 760, 0.05, 0.025, t + 0.04);

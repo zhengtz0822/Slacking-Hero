@@ -451,7 +451,8 @@
       paperSplitChance: 0, noteSplitChance: 0,
       markDuration: 0, markBonus: 0, bounce: 0,
       profilePower: 0, profileRadiusPct: 0, agentCount: 0,
-      deliverPower: 0, deliverRadiusPct: 0
+      deliverPower: 0, deliverRadiusPct: 0,
+      burnPowerPct: 0, burnDuration: 0
     };
     for (const id in G.run.cards) {
       const card = getCard(id);
@@ -526,6 +527,9 @@
       agentCount: Math.round(m.agentCount),
       deliverPower: 1 + m.deliverPower,
       deliverRadius: 80 * (1 + m.deliverRadiusPct),
+      burnDps: base.damage * (1 + m.dmgPct) * 0.45 * (1 + m.burnPowerPct),
+      burnDuration: 3 + m.burnDuration,
+      overtimeMax: G.run.level >= D.AWAKEN_LEVEL ? 15 : 10,
       awake,
       volleySpecial: 0
     };
@@ -593,6 +597,8 @@
       wifeTimer: 15,
       familyTimer: 15,
       chainStep: 0,
+      overtimeStacks: 0,
+      overtimeTimer: 25,
       invuln: 1.5,
       flash: 0,
       shield: 0,
@@ -830,6 +836,8 @@
       pl.wifeTimer = 15;
       pl.familyTimer = 15;
       pl.chainStep = 0;
+      pl.overtimeStacks = 0;
+      pl.overtimeTimer = 25;
       pl.ultCharge = clamp(pl.ultCharge, 20, 100);
       pl.flash = 0;
       pl.facing = 1;
@@ -1134,6 +1142,7 @@
     let speed = s.speed;
     if (p.ult && p.ult.type === "rui") speed *= 1.2;
     if (p.ult && p.ult.type === "bin") speed *= 0.85;
+    if (p.ult && p.ult.type === "lai") speed *= 0.85;
     if (G.run.charId === "tian" && p.hp < p.maxHp * 0.4) speed *= 1.15;
     if (p.dashTimer > 0) speed *= 4.4;
     const targetVx = mx * speed;
@@ -1160,6 +1169,19 @@
         p.shield = s.shieldHp;
         p.shieldTimer = 12;
         spawnBurst(p.x, p.y - 20, "#6fa8ff", 8, 90, 3);
+      }
+    }
+    // 赖工：越晚越肝，每 25 秒叠一层加班
+    if (G.run.charId === "lai") {
+      p.overtimeTimer = (p.overtimeTimer == null ? 25 : p.overtimeTimer) - dt;
+      if (p.overtimeTimer <= 0) {
+        p.overtimeTimer = 25;
+        const cap = s.overtimeMax || 10;
+        if ((p.overtimeStacks || 0) < cap) {
+          p.overtimeStacks = (p.overtimeStacks || 0) + 1;
+          addDamageText(p.x, p.y - 36, "加班 x" + p.overtimeStacks, "#ffcf5c", 1);
+          G.effects.push({ type: "ultRing", x: p.x, y: p.y, life: 0.35, max: 0.35, color: "#ff6b4a", r: 55 });
+        }
       }
     }
     // 杰哥：三宝爸的家庭护盾
@@ -1429,6 +1451,23 @@
         }
       }
       p.attackTimer = s.attackInterval;
+    } else if (G.run.charId === "lai") {
+      // 赖工：辣条飞刀 + 加班攻速
+      const ot = p.overtimeStacks || 0;
+      const ulting = !!(p.ult && p.ult.type === "lai");
+      const dmgMul = (1 + ot * 0.03) * (ulting ? 1.3 : 1);
+      for (let i = 0; i < n; i++) {
+        const off = n === 1 ? 0 : (i - (n - 1) / 2) * spread;
+        spawnPlayerProjectile("strip", baseAng + off, s.damage * dmgMul, {
+          pierce: s.pierce,
+          speed: 760 * s.projSpeed,
+          size: s.projSize,
+          burnDps: s.burnDps * dmgMul,
+          burnDuration: s.burnDuration,
+          color: i % 2 ? "#ff6b4a" : "#ffcf5c"
+        });
+      }
+      p.attackTimer = s.attackInterval / (1 + ot * 0.05 + (ulting ? 1.2 : 0));
     } else {
       // 易公子：流程手册
       spawnPlayerProjectile("paper", baseAng, s.damage, {
@@ -1449,7 +1488,8 @@
         G.run.charId === "peng" ? "skill" :
         G.run.charId === "bin" ? "object" :
         G.run.charId === "tian" ? "rec" :
-        G.run.charId === "jie" ? "deliver" : "paper"
+        G.run.charId === "jie" ? "deliver" :
+        G.run.charId === "lai" ? "strip" : "paper"
       );
     }
   }
@@ -1493,6 +1533,8 @@
       gen: 0,
       markDuration: o.markDuration || 0,
       markBonus: o.markBonus || 0,
+      burnDps: o.burnDps || 0,
+      burnDuration: o.burnDuration || 0,
       deliverExploded: false,
       life: 1.9,
       angle,
@@ -1830,7 +1872,7 @@
         done: false
       };
       toast("智能体矩阵 · 多智能体接管", "gold");
-    } else {
+    } else if (G.run.charId === "jie") {
       p.ult = {
         type: "jie",
         t: 0,
@@ -1844,6 +1886,18 @@
         y: p.y
       };
       toast("杰哥不要 · 保持社交距离", "gold");
+    } else {
+      p.ult = {
+        type: "lai",
+        t: 0,
+        dur: 8 + s.ultDuration,
+        tick: 0,
+        power: s.ultPower,
+        x: p.x,
+        y: p.y,
+        done: false
+      };
+      toast("通宵割接 · 凌晨上线", "gold");
     }
     spawnBurst(p.x, p.y - 10, "#ffd166", 26, 220, 5);
     G.effects.push({ type: "ultRing", x: p.x, y: p.y, life: 0.7, max: 0.7, color: "#ffd166", r: 20 });
@@ -2167,6 +2221,39 @@
         p.ult = null;
         if (window.MOYU_AUDIO) window.MOYU_AUDIO.sfx("ultEnd");
       }
+    } else if (u.type === "lai") {
+      u.x = lerp(u.x, p.x, clamp(dt * 7, 0, 1));
+      u.y = lerp(u.y, p.y, clamp(dt * 7, 0, 1));
+      u.tick -= dt;
+      if (u.tick <= 0) {
+        u.tick = 0.3;
+        const rr = 140 * (p.stats.area || 1);
+        for (const e of G.enemies) {
+          if (!e.dead && dist(e.x, e.y, u.x, u.y) < rr) {
+            hurtEnemy(e, 7 * u.power, { color: "#ff6b4a", silent: true });
+            e.burnTimer = Math.max(e.burnTimer || 0, 2.5);
+            e.burnDps = Math.max(e.burnDps || 0, (p.stats.burnDps || 0) * 1.5 * u.power);
+          }
+        }
+        G.effects.push({ type: "smallBoom", x: u.x, y: u.y, life: 0.25, max: 0.25, color: "#ff6b4a", r: rr });
+      }
+      if (u.t >= u.dur && !u.done) {
+        u.done = true;
+        const rr = 240 * (p.stats.area || 1);
+        for (const e of G.enemies) {
+          if (!e.dead && dist(e.x, e.y, u.x, u.y) < rr) {
+            hurtEnemy(e, 180 * u.power, { color: "#ff6b4a" });
+            e.burnTimer = Math.max(e.burnTimer || 0, 3);
+            e.burnDps = Math.max(e.burnDps || 0, (p.stats.burnDps || 0) * 2 * u.power);
+          }
+        }
+        G.effects.push({ type: "ultRing", x: u.x, y: u.y, life: 0.9, max: 0.9, color: "#ff6b4a", r: rr });
+        spawnBurst(u.x, u.y, "#ff6b4a", 36, 300, 5);
+        p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.1);
+        G.cam.shake = 12;
+        p.ult = null;
+        if (window.MOYU_AUDIO) window.MOYU_AUDIO.sfx("ultEnd");
+      }
     }
   }
 
@@ -2368,6 +2455,14 @@
       if (e.profileTimer > 0) {
         e.profileTimer = Math.max(0, e.profileTimer - dt);
         if (e.profileTimer <= 0) e.profile = 0;
+      }
+      if (e.burnTimer > 0) {
+        e.burnTimer = Math.max(0, e.burnTimer - dt);
+        e.burnTick = (e.burnTick || 0) + dt;
+        if (e.burnTick >= 0.5) {
+          e.burnTick -= 0.5;
+          hurtEnemy(e, (e.burnDps || 0) * 0.5, { color: "#ff6b4a", silent: true });
+        }
       }
       if (e.slow) e.slow = Math.max(0, e.slow - dt * 0.9);
       if (e.spawn > 0) continue;
@@ -2601,6 +2696,10 @@
             pr.deliverExploded = true;
             deliveryBurst(e);
           }
+          if (pr.kind === "strip" && pr.burnDps > 0) {
+            e.burnTimer = Math.max(e.burnTimer || 0, pr.burnDuration);
+            e.burnDps = Math.max(e.burnDps || 0, pr.burnDps);
+          }
           hitSomething = true;
           if (pr.crit && G.player.stats.critExplode) {
             for (const b of G.enemies) {
@@ -2802,6 +2901,9 @@
     if (p.ult && p.ult.type === "peng") dmg *= p.ult.guard || 0.75;
     if (p.ult && p.ult.type === "bin") dmg *= p.ult.guard || 0.7;
     if (p.ult && p.ult.type === "jie") dmg *= p.ult.guard || 0.6;
+    if (G.run.charId === "lai" && s.awake && p.overtimeStacks) {
+      dmg *= 1 - Math.min(0.075, p.overtimeStacks * 0.005);
+    }
     if (p.shield > 0) {
       const absorbed = Math.min(p.shield, dmg);
       p.shield -= absorbed;
@@ -3618,13 +3720,14 @@
     const base = Math.max(2.6, Math.min(5.2, G.vh / 900 * 4.8));
     const groundY = G.vh * 0.77;
     const chars = G.vw > 1400 ? [
-      { id: "yi", x: G.vw * 0.49, flip: 1, phase: 0, scale: base * 0.74 },
-      { id: "rui", x: G.vw * 0.5687, flip: -1, phase: 1.4, scale: base * 0.71 },
-      { id: "ji", x: G.vw * 0.6473, flip: 1, phase: 2.5, scale: base * 0.73 },
-      { id: "peng", x: G.vw * 0.726, flip: -1, phase: 3.6, scale: base * 0.74 },
-      { id: "bin", x: G.vw * 0.8047, flip: 1, phase: 4.7, scale: base * 0.73 },
-      { id: "tian", x: G.vw * 0.8833, flip: -1, phase: 5.8, scale: base * 0.73 },
-      { id: "jie", x: G.vw * 0.962, flip: 1, phase: 6.9, scale: base * 0.73 }
+      { id: "yi", x: G.vw * 0.475, flip: 1, phase: 0, scale: base * 0.65 },
+      { id: "rui", x: G.vw * 0.5436, flip: -1, phase: 1.4, scale: base * 0.63 },
+      { id: "ji", x: G.vw * 0.6121, flip: 1, phase: 2.5, scale: base * 0.64 },
+      { id: "peng", x: G.vw * 0.6807, flip: -1, phase: 3.6, scale: base * 0.65 },
+      { id: "bin", x: G.vw * 0.7493, flip: 1, phase: 4.7, scale: base * 0.64 },
+      { id: "tian", x: G.vw * 0.8179, flip: -1, phase: 5.8, scale: base * 0.64 },
+      { id: "jie", x: G.vw * 0.8864, flip: 1, phase: 6.9, scale: base * 0.64 },
+      { id: "lai", x: G.vw * 0.955, flip: -1, phase: 8.0, scale: base * 0.64 }
     ] : G.vw > 1180 ? [
       { id: "yi", x: G.vw * 0.49, flip: 1, phase: 0, scale: base * 0.86 },
       { id: "rui", x: G.vw * 0.578, flip: -1, phase: 1.4, scale: base * 0.82 },
@@ -3825,7 +3928,7 @@
 
     // aura
     if (p.ult) {
-      const col = p.ult.type === "yi" ? "#ffd166" : p.ult.type === "rui" ? "#72d5ff" : p.ult.type === "peng" ? "#ffb35c" : p.ult.type === "bin" ? "#ff9bbd" : p.ult.type === "tian" ? "#b388ff" : p.ult.type === "jie" ? "#57e3a5" : "#b89cff";
+      const col = p.ult.type === "yi" ? "#ffd166" : p.ult.type === "rui" ? "#72d5ff" : p.ult.type === "peng" ? "#ffb35c" : p.ult.type === "bin" ? "#ff9bbd" : p.ult.type === "tian" ? "#b388ff" : p.ult.type === "jie" ? "#57e3a5" : p.ult.type === "lai" ? "#ff6b4a" : "#b89cff";
       ctx.save();
       ctx.globalAlpha = 0.16 + Math.sin(G.time * 8) * 0.05;
       ctx.fillStyle = col;
@@ -3955,6 +4058,17 @@
         ctx.restore();
       }
 
+      // 上火：辣条灼烧
+      if (e.burnTimer > 0 || e.burn) {
+        ctx.save();
+        const fx = e.x + Math.sin(G.time * 12 + e.anim) * 3;
+        const fy = e.y - h * 0.62 - 3;
+        ctx.globalAlpha = 0.7 + Math.sin(G.time * 14) * 0.2;
+        A.R(ctx, fx - 2, fy - 5, 4, 5, "#ff6b4a");
+        A.R(ctx, fx - 1, fy - 8, 3, 4, "#ffcf5c");
+        ctx.restore();
+      }
+
       // 用户画像：叠满 3 层触发精准推送
       if (e.profile > 0 || e.profileCount) {
         const n = e.profile || e.profileCount || 0;
@@ -4080,6 +4194,15 @@
         ctx.fillText("{}", 0, 2);
         ctx.globalAlpha = 0.35;
         A.R(ctx, -9, 0, 4, 1, "#6ba8ff");
+      } else if (pr.kind === "strip") {
+        ctx.rotate(pr.angle * 0.25 + Math.sin(pr.angle * 3) * 0.2);
+        A.R(ctx, -8, -3, 16, 6, "#0b0c14");
+        A.R(ctx, -7, -2, 14, 4, pr.color || "#ff6b4a");
+        A.R(ctx, -5, -2, 3, 1, "#ffe6a7");
+        A.R(ctx, 1, 1, 3, 1, "#c44550");
+        A.R(ctx, 5, -1, 2, 1, "#ffcf5c");
+        ctx.globalAlpha = 0.35;
+        A.R(ctx, -13, 0, 5, 1, "#ff6b4a");
       } else if (pr.kind === "req") {
         ctx.rotate(pr.angle * 0.2 + Math.sin(pr.angle) * 0.15);
         A.R(ctx, -6, -7, 12, 14, "#0b0c14");
@@ -4393,6 +4516,7 @@
     else if (u.type === "bin") drawBinUlt(ctx, u);
     else if (u.type === "tian") drawTianUlt(ctx, u);
     else if (u.type === "jie") drawJieUlt(ctx, u);
+    else if (u.type === "lai") drawLaiUlt(ctx, u);
     // Ji's conference table is drawn beneath the actors (see renderWorld)
   }
 
@@ -4975,6 +5099,64 @@
     ctx.restore();
   }
 
+  function drawLaiUlt(ctx, u) {
+    const rot = G.time * 2.2;
+    ctx.save();
+    ctx.translate(u.x, u.y);
+    // 深夜工位气场
+    ctx.globalAlpha = 0.12;
+    ctx.fillStyle = "#ff6b4a";
+    ctx.beginPath();
+    ctx.arc(0, 0, 140, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 0.55;
+    ctx.strokeStyle = "#ff6b4a";
+    ctx.lineWidth = 2;
+    ctx.setLineDash([6, 5]);
+    ctx.beginPath();
+    ctx.arc(0, 0, 130, rot, rot + Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    // 03:00 时钟
+    ctx.globalAlpha = 0.9;
+    ctx.fillStyle = "#0b0c14";
+    ctx.fillRect(-28, -105, 56, 26);
+    ctx.fillStyle = "#ffcf5c";
+    ctx.font = '12px "Ark Pixel", monospace';
+    ctx.textAlign = "center";
+    ctx.fillText("03:00", 0, -88);
+    ctx.font = '6px "Ark Pixel", monospace';
+    ctx.fillStyle = "#ff9bbd";
+    ctx.fillText("还在割接", 0, -78);
+    // 辣条螺旋
+    for (let i = 0; i < 12; i++) {
+      const a = rot + (i / 12) * Math.PI * 2;
+      const rr = 45 + (i % 4) * 20;
+      ctx.save();
+      ctx.translate(Math.cos(a) * rr, Math.sin(a) * rr * 0.65 - 10);
+      ctx.rotate(a);
+      ctx.globalAlpha = 0.75;
+      A.R(ctx, -5, -1, 10, 3, i % 2 ? "#ff6b4a" : "#ffcf5c");
+      A.R(ctx, -3, -1, 2, 1, "#ffe6a7");
+      ctx.restore();
+    }
+    // 能量饮料罐
+    ctx.globalAlpha = 0.7;
+    ctx.fillStyle = "#1f2438";
+    ctx.fillRect(-70, -24, 12, 20);
+    ctx.fillStyle = "#ff6b4a";
+    ctx.fillRect(-69, -22, 10, 4);
+    ctx.fillStyle = "#ffcf5c";
+    ctx.fillRect(-68, -16, 8, 2);
+    // 提示文字
+    ctx.globalAlpha = 0.95;
+    ctx.fillStyle = "#ffe2b0";
+    ctx.font = '11px "Ark Pixel", monospace';
+    ctx.textAlign = "center";
+    ctx.fillText("通宵割接 · 天亮再回", 0, -118);
+    ctx.restore();
+  }
+
   function drawParticles(ctx) {
     for (const p of G.particles) {
       const a = clamp(p.life / p.max, 0, 1);
@@ -5041,6 +5223,7 @@
       downed: !!p.downed,
       downTimer: Math.ceil(p.downTimer || 0),
       revives: p.revives || 0,
+      overtime: p.overtimeStacks || 0,
       ult: p.ult || null
     }));
     return {
@@ -5071,7 +5254,8 @@
         slow: Math.round((e.slow || 0) * 100) / 100,
         phase: !!e.phase,
         mark: e.markTimer > 0,
-        profile: e.profile || 0
+        profile: e.profile || 0,
+        burn: e.burnTimer > 0
       })),
       projectiles: G.projectiles.map((p) => ({
         kind: p.kind, x: Math.round(p.x), y: Math.round(p.y), angle: p.angle,
@@ -5121,6 +5305,7 @@
     p.hp = data.hp;
     p.shield = data.shield || 0;
     p.facing = data.facing || 1;
+    p.overtimeStacks = data.overtime || 0;
     p.moving = !!data.moving;
     p.anim = data.anim || 0;
     p.ultCharge = data.ultCharge || 0;
@@ -5188,6 +5373,7 @@
         phase: !!e.phase,
         mark: !!e.mark,
         profile: e.profile || 0,
+        burn: !!e.burn,
         dead: false
       };
     });
@@ -5260,6 +5446,7 @@
       ultCharge: p ? Math.round(p.ultCharge) : 0,
       ultReady: p ? p.ultCharge >= 100 && !p.ult : false,
       ultActive: p ? !!p.ult : false,
+      overtime: p ? p.overtimeStacks || 0 : 0,
       dashCd: p ? Math.max(0, p.dashCd || 0) : 0,
       dashMax: p && p.stats ? p.stats.dashCd : 3.2,
       build: getBuildList(),
@@ -5384,6 +5571,7 @@
         maxHp: Math.ceil(G.bossRef.maxHp)
       } : null,
       revives: G.player.revives,
+      overtime: p.overtimeStacks || 0,
       speed: G.settings.speed,
       sound: G.settings.sound,
       coop: !!G.coop.active,
