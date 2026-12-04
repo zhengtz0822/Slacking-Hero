@@ -843,6 +843,135 @@
     R(x, 66, 20, 5, 1, withAlpha(gold, 0.8));
   }
 
+  function drawTianPortrait(x, mood) {
+    const hair = "#2a2330";
+    const hairHi = "#4c4058";
+    const skin = SKIN;
+    const shirt = "#3b3352";
+    const shirt2 = "#2a243c";
+    const tee = "#1f2438";
+    const purple = "#b388ff";
+    const teal = "#7ee0d5";
+
+    // 背景神经网络
+    x.save();
+    x.globalAlpha = 0.18;
+    const nodes = [[10, 18], [18, 28], [8, 38], [70, 20], [62, 32], [73, 44], [15, 52], [66, 56]];
+    x.strokeStyle = purple;
+    x.lineWidth = 1;
+    for (const n of nodes) {
+      x.beginPath();
+      x.arc(n[0], n[1], 1.5, 0, Math.PI * 2);
+      x.stroke();
+    }
+    x.beginPath();
+    x.moveTo(10, 18); x.lineTo(18, 28); x.lineTo(8, 38); x.lineTo(15, 52);
+    x.moveTo(70, 20); x.lineTo(62, 32); x.lineTo(73, 44); x.lineTo(66, 56);
+    x.moveTo(18, 28); x.lineTo(62, 32);
+    x.stroke();
+    x.restore();
+
+    // 肩膀和发福的身体
+    P(x, [[2, 96], [4, 74], [14, 64], [27, 59], [40, 58], [54, 59], [67, 64], [77, 74], [79, 96]], OUT);
+    P(x, [[6, 96], [7, 77], [17, 67], [29, 62], [40, 61], [52, 62], [64, 67], [74, 77], [75, 96]], shirt);
+    // 肚子
+    P(x, [[1, 96], [2, 82], [7, 76], [14, 73], [15, 96]], OUT);
+    P(x, [[3, 96], [4, 84], [9, 78], [14, 76], [14, 96]], shirt2);
+    P(x, [[80, 96], [78, 83], [73, 77], [66, 74], [65, 96]], OUT);
+    P(x, [[78, 96], [76, 85], [71, 79], [66, 77], [66, 96]], shirt2);
+    // 黑色 T 恤 + AI 胸标
+    P(x, [[28, 62], [34, 59], [47, 59], [53, 62], [55, 96], [26, 96]], tee);
+    R(x, 46, 74, 11, 8, "#0b0c14");
+    R(x, 47, 75, 9, 6, teal);
+    R(x, 49, 77, 1, 2, "#10121e");
+    R(x, 51, 77, 1, 2, "#10121e");
+    R(x, 53, 77, 1, 2, "#10121e");
+    // 敞开的外套
+    P(x, [[28, 61], [23, 69], [18, 96], [9, 96], [16, 68]], shirt2);
+    P(x, [[52, 61], [57, 69], [62, 96], [71, 96], [64, 68]], shirt2);
+    // 工牌
+    P(x, [[36, 62], [38, 70], [40, 89], [42, 70], [44, 62]], "#8d7aa8");
+    R(x, 35, 87, 10, 8, "#f2e8d1");
+    R(x, 37, 89, 6, 1, "#6d5f86");
+    R(x, 37, 91, 4, 1, "#6d5f86");
+    // 手臂
+    P(x, [[8, 70], [1, 80], [4, 95], [13, 86]], shirt2);
+    P(x, [[72, 70], [79, 80], [76, 95], [67, 86]], shirt2);
+    R(x, 5, 82, 6, 6, SKIN);
+    R(x, 69, 82, 6, 6, SKIN);
+    // 婚戒
+    R(x, 70, 86, 4, 1, "#e8b64c");
+    // 手机：相册界面
+    R(x, 8, 78, 18, 15, OUT);
+    R(x, 9, 79, 16, 13, "#101828");
+    R(x, 10, 80, 14, 3, "#7ee0d5");
+    R(x, 10, 84, 4, 4, "#ff9bbd");
+    R(x, 15, 84, 4, 4, "#b388ff");
+    R(x, 20, 84, 3, 4, "#ffd166");
+    R(x, 10, 89, 4, 2, "#6fc7ff");
+    R(x, 15, 89, 4, 2, "#7ee0d5");
+    R(x, 21, 80, 2, 2, "#ff5d73");
+    // 手
+    R(x, 24, 84, 5, 6, SKIN2);
+    // 能量饮料
+    R(x, 60, 82, 8, 12, OUT);
+    R(x, 61, 83, 6, 10, "#3a2a52");
+    R(x, 62, 85, 4, 1, "#b388ff");
+    R(x, 62, 87, 4, 1, "#7ee0d5");
+    R(x, 62, 90, 3, 1, "#8d7aa8");
+    // 脖子
+    R(x, 34, 52, 12, 12, OUT);
+    R(x, 36, 52, 8, 10, SKIN2);
+    R(x, 36, 52, 8, 3, SKIN3);
+    // 脸
+    faceShape(x);
+    // 中年发福的圆脸、双下巴
+    P(x, [[18, 40], [23, 38], [25, 50], [22, 57], [17, 48]], OUT);
+    P(x, [[19, 41], [22, 40], [23, 49], [21, 56], [18, 47]], SKIN2);
+    P(x, [[58, 40], [62, 42], [63, 50], [60, 57], [56, 49]], OUT);
+    P(x, [[58, 42], [60, 43], [61, 50], [59, 56], [56, 48]], SKIN2);
+    P(x, [[27, 53], [54, 53], [51, 62], [42, 66], [32, 63], [27, 57]], OUT);
+    P(x, [[30, 54], [51, 54], [48, 60], [42, 63], [34, 62], [30, 57]], SKIN2);
+    R(x, 34, 59, 14, 1, withAlpha(SKIN3, 0.55));
+    // 小眼睛 + 黑眼圈
+    R(x, 27, 37, 7, 4, WHITE);
+    R(x, 45, 37, 7, 4, WHITE);
+    R(x, 29, 38, 3, 3, EYE_DARK);
+    R(x, 47, 38, 3, 3, EYE_DARK);
+    R(x, 29, 38, 1, 1, "#ffffff");
+    R(x, 47, 38, 1, 1, "#ffffff");
+    R(x, 26, 41, 8, 1, withAlpha("#5a4a66", 0.5));
+    R(x, 44, 41, 8, 1, withAlpha("#5a4a66", 0.5));
+    brows(x, 32, 7, hair, 0, true);
+    // 心虚的笑 + 汗
+    mouthGrin(x);
+    R(x, 55, 29, 1, 3, "#9fe8f2");
+    R(x, 56, 33, 1, 2, "#9fe8f2");
+    R(x, 22, 32, 1, 2, "#9fe8f2");
+    // 中年短发，发际线后移
+    P(x, [[20, 31], [21, 19], [27, 10], [39, 6], [51, 8], [59, 17], [61, 30], [57, 23], [53, 20], [49, 24], [45, 19], [40, 24], [36, 19], [31, 25], [27, 21], [23, 29]], OUT);
+    P(x, [[23, 29], [24, 19], [29, 12], [39, 9], [50, 11], [57, 18], [59, 28], [55, 22], [51, 20], [47, 24], [43, 20], [38, 25], [34, 21], [29, 26], [26, 22], [25, 28]], hair);
+    // 高额头
+    R(x, 30, 12, 16, 3, SKIN2);
+    dither(x, 31, 13, 14, 5, withAlpha(SKIN3, 0.3), 2);
+    R(x, 29, 15, 8, 1, hairHi);
+    R(x, 43, 16, 7, 1, hairHi);
+    R(x, 22, 24, 3, 7, "#2a2330");
+    R(x, 58, 24, 3, 7, "#2a2330");
+    // 胡茬
+    x.save();
+    x.globalAlpha = 0.3;
+    for (let yy = 50; yy < 55; yy += 2) {
+      for (let xx = 30; xx < 36; xx += 2) R(x, xx, yy, 1, 1, "#6e5a58");
+      for (let xx = 45; xx < 51; xx += 2) R(x, xx, yy, 1, 1, "#6e5a58");
+    }
+    x.restore();
+    // 眼镜？不戴，给个数据眼镜框在额头？保持无眼镜
+    // 闪光
+    R(x, 70, 22, 1, 4, withAlpha(purple, 0.8));
+    R(x, 68, 24, 5, 1, withAlpha(purple, 0.8));
+  }
+
   function portraitRaw(charId, mood) {
     const key = "portrait:" + charId + ":" + (mood || "normal");
     if (cache.has(key)) return cache.get(key);
@@ -855,7 +984,8 @@
     else if (charId === "rui") drawRuiPortrait(x, mood);
     else if (charId === "ji") drawJiPortrait(x, mood);
     else if (charId === "peng") drawPengPortrait(x, mood);
-    else drawBinPortrait(x, mood);
+    else if (charId === "bin") drawBinPortrait(x, mood);
+    else drawTianPortrait(x, mood);
     // mood overlay for happy: close eyes + bigger smile handled cheaply
     if (mood === "happy") {
       // pixel sparkles and a warm rim
@@ -1142,6 +1272,63 @@
       R(x, 25, 29 + bob, 6, 2, "#aab4c2");
       R(x, 24, 27 + bob, 3, 6, "#6d7583");
       R(x, 30, 27 + bob, 3, 6, "#6d7583");
+    } else if (charId === "tian") {
+      const hair = "#2a2330", hairHi = "#4c4058", skin = SKIN, shirt = "#3b3352", shirt2 = "#2a243c", tee = "#1f2438", purple = "#b388ff", teal = "#7ee0d5";
+      // 腿
+      R(x, 10, 32, 5, 7, OUT);
+      R(x, 17, 32, 5, 7, OUT);
+      R(x, 11, 32, 4, 6 - (step > 0 ? 1 : 0), "#25202d");
+      R(x, 17, 32, 4, 6 - (step < 0 ? 1 : 0), "#25202d");
+      R(x, 10, 37, 6, 2, "#101019");
+      R(x, 17, 37, 6, 2, "#101019");
+      // 发福身体 + 外套
+      R(x, 5, 20 + bob, 22, 13, OUT);
+      R(x, 6, 21 + bob, 20, 11, shirt);
+      R(x, 9, 21 + bob, 14, 11, tee);
+      R(x, 7, 29 + bob, 18, 3, shirt2);
+      // AI 胸标
+      R(x, 17, 25 + bob, 5, 4, teal);
+      R(x, 18, 26 + bob, 1, 1, "#10121e");
+      R(x, 20, 26 + bob, 1, 1, "#10121e");
+      R(x, 19, 27 + bob, 2, 1, "#10121e");
+      // 工牌
+      P(x, [[13, 21 + bob], [14, 26 + bob], [15, 31 + bob], [16, 26 + bob]], purple);
+      R(x, 14, 28 + bob, 3, 3, "#f2e8d1");
+      // 手臂
+      R(x, 4, 23 + bob, 3, 7, shirt2);
+      R(x, 25, 23 + bob, 3, 7, shirt2);
+      R(x, 5, 29 + bob, 3, 2, skin);
+      R(x, 24, 29 + bob, 3, 2, skin);
+      // 头（圆脸）
+      R(x, 6, 5 + bob, 20, 17, OUT);
+      R(x, 7, 6 + bob, 18, 15, skin);
+      R(x, 7, 15 + bob, 2, 3, SKIN2);
+      R(x, 23, 15 + bob, 2, 3, SKIN2);
+      R(x, 9, 19 + bob, 14, 2, SKIN2);
+      // 后移的发际线 + 中年短发
+      P(x, [[6, 14 + bob], [8, 7 + bob], [14, 4 + bob], [23, 5 + bob], [26, 9 + bob], [27, 15 + bob], [23, 10 + bob], [19, 8 + bob], [15, 9 + bob], [11, 8 + bob], [8, 12 + bob]], hair);
+      R(x, 12, 8 + bob, 9, 2, skin); // 高额头
+      R(x, 9, 12 + bob, 2, 4, hair);
+      R(x, 23, 12 + bob, 2, 4, hair);
+      R(x, 13, 5 + bob, 7, 1, hairHi);
+      // 眼睛 + 心虚笑
+      R(x, 9, 12 + bob, 3, 2, EYE_DARK);
+      R(x, 19, 12 + bob, 3, 2, EYE_DARK);
+      R(x, 9, 12 + bob, 1, 1, "#ffffff");
+      R(x, 19, 12 + bob, 1, 1, "#ffffff");
+      R(x, 8, 11 + bob, 4, 1, hair);
+      R(x, 19, 11 + bob, 4, 1, hair);
+      R(x, 13, 17 + bob, 6, 1, "#8a4a50");
+      R(x, 14, 18 + bob, 3, 1, "#8a4a50");
+      R(x, 24, 13 + bob, 1, 2, "#9fe8f2");
+      // 手机相册
+      R(x, 24, 26 + bob, 7, 8, OUT);
+      R(x, 25, 27 + bob, 5, 6, "#101828");
+      R(x, 26, 28 + bob, 2, 2, "#ff9bbd");
+      R(x, 28, 28 + bob, 1, 2, "#b388ff");
+      R(x, 26, 31 + bob, 3, 1, teal);
+      // 婚戒
+      R(x, 24, 31 + bob, 3, 1, "#e8b64c");
     } else {
       const hair = "#252430", hi = "#555266", skin = SKIN, coat = "#4d3d6e", coat2 = "#322849", green = "#7fd8a5";
       // legs

@@ -317,6 +317,65 @@
         mods: { maxHp: 15, drPct: 0.04, ultDuration: 2, slowAuraPct: 0.03 }
       },
       hudQuote: "来，试一下。"
+    },
+
+    tian: {
+      id: "tian",
+      name: "天翼",
+      en: "TIAN YI",
+      role: "AI 创新中心 · 智能体开发",
+      department: "AI 创新中心",
+      tagline: "大数据喂出来的智能体，怕老婆是底层逻辑。",
+      quote: "“这个智能体，我老婆不知道。”",
+      bio: "中年发福的前大数据工程师，如今转做 AI 智能体开发。自称阅女无数，手机相册里存着大量“素材”，但老婆一来立刻切回工作群。白天训模型，晚上被模型训；一边讲大数据的威严，一边把求生欲写进需求文档。战斗方式是用推荐算法给怪物打画像，三层画像触发精准推送，再召唤智能体矩阵接管战场。",
+      color: "#b388ff",
+      color2: "#7ee0d5",
+      difficulty: 3,
+      difficultyText: "适合喜欢叠层引爆、召唤智能体和随时准备回家的人",
+      tags: ["AI 智能体", "大数据", "中年发福", "阅女无数", "怕老婆"],
+      stats: { 生存: 3, 输出: 4, 控场: 5, 操作: 3 },
+      base: {
+        hp: 126,
+        speed: 208,
+        damage: 8,
+        interval: 0.48,
+        projectiles: 2,
+        spread: 0.1,
+        pierce: 0,
+        crit: 0.06,
+        critMult: 1.65,
+        pickup: 120,
+        xpPct: 0.04,
+        areaPct: 0.02,
+        drPct: 0.04,
+        regen: 0.32
+      },
+      weapon: {
+        name: "精准推荐",
+        type: "rec",
+        desc: "甩出推荐卡片，命中会累积「用户画像」；叠满 3 层触发「精准推送」爆炸。",
+        full: "向最近的怪物甩出两张推荐卡片。每次命中累积 1 层用户画像，叠满 3 层时触发「精准推送」，对周围怪物造成范围伤害并清空画像。"
+      },
+      ultimate: {
+        name: "智能体矩阵",
+        sub: "多智能体接管",
+        icon: "智",
+        desc: "召唤 3 个 AI 智能体环绕，持续向怪物发射推荐光束；结束时矩阵过载爆炸。",
+        full: "召唤 3 个 AI 智能体环绕天翼，持续 7 秒。每个智能体每 0.6 秒向最近的怪物发射一道推荐光束；结束时「矩阵过载」大范围爆炸。",
+        full2: "大数据是燃料，智能体是打手，老婆是最高权限。"
+      },
+      passive: {
+        name: "怕老婆",
+        desc: "受到伤害 -4%；生命低于 40% 时移动速度 +15%。"
+      },
+      unique: "岗位特权：画像叠满 3 层触发精准推送；必杀召唤智能体矩阵。",
+      awakening: {
+        name: "老婆查岗",
+        icon: "醒",
+        desc: "Lv.24 自动觉醒：每 15 秒老婆远程查岗，清除附近敌弹、击退怪物并回复 5% 生命；最大生命 +10。",
+        mods: { maxHp: 10, drPct: 0.03 }
+      },
+      hudQuote: "这个智能体，我老婆不知道。"
     }
   };
 
@@ -326,6 +385,7 @@
     ji: "吉哥 · 专属",
     peng: "彭总 · 专属",
     bin: "彬哥哥 · 专属",
+    tian: "天翼 · 专属",
     all: "通用摸鱼学"
   };
 
@@ -687,6 +747,68 @@
       flavor: "改完代码不用重启，击杀也不用。",
       desc: "攻击速度 <b>+12%</b>，击杀时 <b>6%</b> 概率刷新普攻冷却。",
       mods: (l) => ({ aspdPct: 0.12 * l, resetChance: 0.06 * l })
+    },
+
+    /* ---------------- 天翼 ---------------- */
+    {
+      id: "tian_rec",
+      owner: "tian",
+      name: "推荐算法",
+      icon: "荐",
+      type: "weapon",
+      rarity: "rare",
+      max: 5,
+      flavor: "猜你喜欢，猜错了就再推一次。",
+      desc: "推荐卡片伤害 <b>+16%</b>，每 2 级额外甩出 <b>+1</b> 张。",
+      mods: (l) => ({ dmgPct: 0.16 * l, projectiles: Math.floor(l / 2) })
+    },
+    {
+      id: "tian_profile",
+      owner: "tian",
+      name: "用户画像",
+      icon: "像",
+      type: "passive",
+      rarity: "epic",
+      max: 4,
+      flavor: "标签打得越准，推送越致命。",
+      desc: "「精准推送」伤害 <b>+30%</b>，范围 <b>+10%</b>。",
+      mods: (l) => ({ profilePower: 0.3 * l, profileRadiusPct: 0.1 * l })
+    },
+    {
+      id: "tian_agent",
+      owner: "tian",
+      name: "智能体矩阵",
+      icon: "智",
+      type: "ultimate",
+      rarity: "rare",
+      max: 4,
+      flavor: "一个智能体不够，就多开几个。",
+      desc: "必杀持续 <b>+0.8 秒</b>，伤害 <b>+12%</b>；3 级起额外召唤 <b>1 个智能体</b>。",
+      mods: (l) => ({ ultDuration: 0.8 * l, ultPowerPct: 0.12 * l, agentCount: l >= 3 ? 1 : 0 })
+    },
+    {
+      id: "tian_wife",
+      owner: "tian",
+      name: "求生欲",
+      icon: "生",
+      type: "survival",
+      rarity: "epic",
+      max: 4,
+      flavor: "老婆发消息，三秒内必须回。",
+      desc: "受到伤害降低 <b>4%</b>，最大生命 <b>+12</b>。",
+      mods: (l) => ({ drPct: 0.04 * l, maxHp: 12 * l })
+    },
+    {
+      id: "tian_album",
+      owner: "tian",
+      name: "相册管理",
+      icon: "册",
+      type: "passive",
+      rarity: "rare",
+      max: 5,
+      flavor: "相册要分类，浏览记录也要。",
+      desc: "暴击率 <b>+5%</b>，攻击速度 <b>+8%</b>。",
+      mods: (l) => ({ crit: 0.05 * l, aspdPct: 0.08 * l })
     },
 
     /* ---------------- 通用 ---------------- */
@@ -1458,7 +1580,8 @@
     rui: ["瑞哥儿", "需求粉碎机", "全栈打工人", "上线不睡觉", "一个人产线", "瑞·全干", "发版仙人", "全栈の神"],
     ji: ["吉哥", "会议终结者", "脚本仙人", "后勤大总管", ".NET 隐士", "吉·总管", "咖啡驱动", "自动化杂活王"],
     peng: ["彭总", "彭·总助", "SKILL 督办员", "大哥的人", "每周五见", "彭副总", "法相本相", "上面有人的男人"],
-    bin: ["彬哥哥", "Java 猛男", "B 罩杯后端", "来试一下", "刚结婚", "对象工厂", "Spring 胸肌", "健身房卷王"]
+    bin: ["彬哥哥", "Java 猛男", "B 罩杯后端", "来试一下", "刚结婚", "对象工厂", "Spring 胸肌", "健身房卷王"],
+    tian: ["天翼", "AI 智能体", "大数据老兵", "阅女无数", "怕老婆", "矩阵管理员", "求生欲拉满", "相册清空者"]
   };
 
   const RANDOM_NICKS = [

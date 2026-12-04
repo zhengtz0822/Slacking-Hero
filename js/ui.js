@@ -81,6 +81,12 @@
       "<b>弹射</b>对象命中后会弹向下一个目标，怪越密越赚；弹射次数靠「多态弹射」。",
       "<b>必杀</b>「来，试一下」把怪拉到身边并减伤，结束时胸肌震击清场。",
       "<b>觉醒</b>Lv.24「胸肌完全体」：嘲讽更久、减伤更高，还会周期性释放胸肌威压。"
+    ],
+    tian: [
+      "<b>优先</b>「推荐算法」「用户画像」，先让画像叠起来。",
+      "<b>画像</b>同一目标叠满 3 层触发精准推送，怪越密炸得越值。",
+      "<b>必杀</b>智能体矩阵会持续发射推荐光束，怪多时按 E 接管。",
+      "<b>觉醒</b>Lv.24「老婆查岗」：每 15 秒清敌弹、击退怪物并回血。"
     ]
   };
 
@@ -109,6 +115,11 @@
       ["刚结婚，蜜月回来第一件事是练胸。", "—— 新婚妻子"],
       ["逢人就说“来，试一下”，试过的都沉默了。", "—— 后端组"],
       ["Java 写得怎么样不知道，胸确实练出来了。", "—— 健身房教练"]
+    ],
+    tian: [
+      ["自称阅女无数，相册一打开全是 AI 生成的。", "—— 大数据组"],
+      ["老婆一打电话，他能在三秒内清空浏览记录。", "—— 同桌"],
+      ["模型训练得一般，求生欲训练得不错。", "—— 领导"]
     ]
   };
 
@@ -622,6 +633,7 @@
   function buildRoster() {
     const roster = $("roster");
     roster.innerHTML = "";
+    roster.classList.toggle("roster-dense", Object.keys(D.CHARS).length > 5);
     Object.values(D.CHARS).forEach((ch) => {
       const card = document.createElement("button");
       card.className = "char-card";
@@ -664,7 +676,7 @@
     });
     const file = $("operatorFile");
     file.style.setProperty("--char", ch.color);
-    file.style.setProperty("--watermark", JSON.stringify({ yi: "流", rui: "全", ji: "管", peng: "总", bin: "彬" }[id] || "摸"));
+    file.style.setProperty("--watermark", JSON.stringify({ yi: "流", rui: "全", ji: "管", peng: "总", bin: "彬", tian: "翼" }[id] || "摸"));
     $("fileRole").textContent = ch.role;
     $("fileName").textContent = ch.name;
     $("fileQuote").textContent = ch.quote;

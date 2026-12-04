@@ -449,7 +449,8 @@
       projSpeedPct: 0, projSizePct: 0, deflectChance: 0, levelHeal: 0,
       critExplode: 0, resetChance: 0, minuteDrop: 0, ultAspdPct: 0,
       paperSplitChance: 0, noteSplitChance: 0,
-      markDuration: 0, markBonus: 0, bounce: 0
+      markDuration: 0, markBonus: 0, bounce: 0,
+      profilePower: 0, profileRadiusPct: 0, agentCount: 0
     };
     for (const id in G.run.cards) {
       const card = getCard(id);
@@ -519,6 +520,9 @@
       markDuration: Math.max(1, 4 + m.markDuration),
       markBonus: 1.12 + m.markBonus,
       bounce: Math.max(0, Math.round((base.bounce || 0) + m.bounce)),
+      profilePower: 1 + m.profilePower,
+      profileRadius: 70 * (1 + m.profileRadiusPct),
+      agentCount: Math.round(m.agentCount),
       awake,
       volleySpecial: 0
     };
@@ -582,6 +586,7 @@
       deployTimer: 0,
       dashCd: 0,
       dashTimer: 0,
+      wifeTimer: 15,
       invuln: 1.5,
       flash: 0,
       shield: 0,
@@ -816,6 +821,7 @@
       pl.deployTimer = 0.2;
       pl.shield = 0;
       pl.ult = null;
+      pl.wifeTimer = 15;
       pl.ultCharge = clamp(pl.ultCharge, 20, 100);
       pl.flash = 0;
       pl.facing = 1;
@@ -1120,6 +1126,7 @@
     let speed = s.speed;
     if (p.ult && p.ult.type === "rui") speed *= 1.2;
     if (p.ult && p.ult.type === "bin") speed *= 0.85;
+    if (G.run.charId === "tian" && p.hp < p.maxHp * 0.4) speed *= 1.15;
     if (p.dashTimer > 0) speed *= 4.4;
     const targetVx = mx * speed;
     const targetVy = my * speed;
@@ -1145,6 +1152,14 @@
         p.shield = s.shieldHp;
         p.shieldTimer = 12;
         spawnBurst(p.x, p.y - 20, "#6fa8ff", 8, 90, 3);
+      }
+    }
+    // 天翼觉醒：老婆查岗
+    if (s.awake && G.run.charId === "tian") {
+      p.wifeTimer = (p.wifeTimer == null ? 15 : p.wifeTimer) - dt;
+      if (p.wifeTimer <= 0) {
+        p.wifeTimer = 15;
+        wifeCheck(p);
       }
     }
     // ultimate charge
@@ -1194,6 +1209,39 @@
     }
 
     // contact heal on kills is handled in killEnemy
+  }
+
+  function wifeCheck(p) {
+    let cleared = 0;
+    for (let i = G.enemyBullets.length - 1; i >= 0; i--) {
+      const b = G.enemyBullets[i];
+      if (dist(b.x, b.y, p.x, p.y) < 290) {
+        G.enemyBullets.splice(i, 1);
+        cleared++;
+      }
+    }
+    let shoved = 0;
+    for (const e of G.enemies) {
+      if (e.dead) continue;
+      const d = dist(e.x, e.y, p.x, p.y);
+      if (d < 250) {
+        const dd = d || 1;
+        e.x = clamp(e.x + ((e.x - p.x) / dd) * 60, 50, A.WORLD.w - 50);
+        e.y = clamp(e.y + ((e.y - p.y) / dd) * 60, 50, A.WORLD.h - 50);
+        e.slow = Math.max(e.slow || 0, 0.55);
+        shoved++;
+      }
+    }
+    if (cleared === 0 && shoved === 0 && p.hp >= p.maxHp * 0.95) {
+      p.wifeTimer = 8;
+      return;
+    }
+    p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.05);
+    G.effects.push({ type: "ultRing", x: p.x, y: p.y, life: 0.7, max: 0.7, color: "#ff9bbd", r: 290 });
+    spawnBurst(p.x, p.y - 10, "#ff9bbd", 22, 180, 4);
+    G.cam.shake = Math.max(G.cam.shake, 7);
+    toast("老婆查岗！清空 " + cleared + " 发敌弹，击退 " + shoved + " 只怪", "warn");
+    if (window.MOYU_AUDIO) window.MOYU_AUDIO.sfx("wife");
   }
 
   function dash() {
@@ -1321,6 +1369,18 @@
         });
       }
       p.attackTimer = s.attackInterval;
+    } else if (G.run.charId === "tian") {
+      // 天翼：推荐卡片，叠满画像后精准推送
+      for (let i = 0; i < n; i++) {
+        const off = n === 1 ? 0 : (i - (n - 1) / 2) * spread;
+        spawnPlayerProjectile("rec", baseAng + off, s.damage, {
+          pierce: s.pierce,
+          speed: 720 * s.projSpeed,
+          size: s.projSize,
+          color: "#b388ff"
+        });
+      }
+      p.attackTimer = s.attackInterval;
     } else {
       // 易公子：流程手册
       spawnPlayerProjectile("paper", baseAng, s.damage, {
@@ -1339,7 +1399,8 @@
       window.MOYU_AUDIO.sfx(
         G.run.charId === "rui" ? "note" :
         G.run.charId === "peng" ? "skill" :
-        G.run.charId === "bin" ? "object" : "paper"
+        G.run.charId === "bin" ? "object" :
+        G.run.charId === "tian" ? "rec" : "paper"
       );
     }
   }
@@ -1451,6 +1512,20 @@
       });
     }
     G.effects.push({ type: "smallBoom", x: pr.x, y: pr.y, life: 0.16, max: 0.16, color: pr.color, r: 26 });
+  }
+
+  /* 天翼：三层用户画像触发精准推送 */
+  function profileBurst(e) {
+    const s = G.player.stats;
+    const r = s.profileRadius * (s.area || 1);
+    for (const b of G.enemies) {
+      if (!b.dead && dist(b.x, b.y, e.x, e.y) < r + b.r) {
+        hurtEnemy(b, 46 * s.profilePower, { color: "#b388ff" });
+      }
+    }
+    G.effects.push({ type: "smallBoom", x: e.x, y: e.y, life: 0.35, max: 0.35, color: "#b388ff", r: r });
+    G.effects.push({ type: "ultRing", x: e.x, y: e.y, life: 0.3, max: 0.3, color: "#7ee0d5", r: r * 0.8 });
+    addDamageText(e.x, e.y - e.r - 20, "精准推送", "#b388ff", 1.1);
   }
 
   function schedule(t, fn) {
@@ -1660,7 +1735,7 @@
         y: p.y
       };
       toast("大哥救我 · 二把手降临", "gold");
-    } else {
+    } else if (G.run.charId === "bin") {
       p.ult = {
         type: "bin",
         t: 0,
@@ -1677,6 +1752,20 @@
         y: p.y
       };
       toast("来，试一下 · 胸肌嘲讽", "gold");
+    } else {
+      p.ult = {
+        type: "tian",
+        t: 0,
+        dur: 7 + s.ultDuration,
+        agents: 3 + s.agentCount,
+        fire: 0.2,
+        orbit: 0,
+        power: s.ultPower,
+        x: p.x,
+        y: p.y,
+        done: false
+      };
+      toast("智能体矩阵 · 多智能体接管", "gold");
     }
     spawnBurst(p.x, p.y - 10, "#ffd166", 26, 220, 5);
     G.effects.push({ type: "ultRing", x: p.x, y: p.y, life: 0.7, max: 0.7, color: "#ffd166", r: 20 });
@@ -1912,6 +2001,48 @@
         p.ult = null;
         if (window.MOYU_AUDIO) window.MOYU_AUDIO.sfx("ultEnd");
       }
+    } else if (u.type === "tian") {
+      u.x = lerp(u.x, p.x, clamp(dt * 7, 0, 1));
+      u.y = lerp(u.y, p.y, clamp(dt * 7, 0, 1));
+      u.orbit += dt * 1.25;
+      u.fire -= dt;
+      if (u.fire <= 0) {
+        u.fire = 0.6;
+        const targets = G.enemies
+          .filter((e) => !e.dead && dist(e.x, e.y, u.x, u.y) < 760)
+          .sort((a, b) => dist(a.x, a.y, u.x, u.y) - dist(b.x, b.y, u.x, u.y))
+          .slice(0, u.agents);
+        if (targets.length) {
+          for (let i = 0; i < u.agents; i++) {
+            const a = u.orbit + (i / u.agents) * Math.PI * 2;
+            const ax = u.x + Math.cos(a) * 58;
+            const ay = u.y - 26 + Math.sin(a) * 30;
+            const target = targets[i % targets.length];
+            if (!target || target.dead) continue;
+            hurtEnemy(target, 24 * u.power, { color: "#7ee0d5", silent: true });
+            G.effects.push({
+              type: "tianBeam",
+              x: ax, y: ay, x2: target.x, y2: target.y,
+              color: "#7ee0d5", life: 0.18, max: 0.18
+            });
+          }
+        }
+      }
+      if (u.t >= u.dur && !u.done) {
+        u.done = true;
+        const rr = 220 * (p.stats.area || 1);
+        for (const e of G.enemies) {
+          if (!e.dead && dist(e.x, e.y, u.x, u.y) < rr) {
+            hurtEnemy(e, 180 * u.power, { color: "#b388ff" });
+            e.slow = Math.max(e.slow || 0, 0.6);
+          }
+        }
+        G.effects.push({ type: "ultRing", x: u.x, y: u.y, life: 0.9, max: 0.9, color: "#b388ff", r: rr });
+        spawnBurst(u.x, u.y, "#b388ff", 36, 300, 5);
+        G.cam.shake = 12;
+        p.ult = null;
+        if (window.MOYU_AUDIO) window.MOYU_AUDIO.sfx("ultEnd");
+      }
     }
   }
 
@@ -2110,6 +2241,10 @@
       e.anim += dt * (2.2 + e.speed * 0.012);
       e.hitCooldown = Math.max(0, e.hitCooldown - dt);
       if (e.markTimer > 0) e.markTimer = Math.max(0, e.markTimer - dt);
+      if (e.profileTimer > 0) {
+        e.profileTimer = Math.max(0, e.profileTimer - dt);
+        if (e.profileTimer <= 0) e.profile = 0;
+      }
       if (e.slow) e.slow = Math.max(0, e.slow - dt * 0.9);
       if (e.spawn > 0) continue;
 
@@ -2329,6 +2464,14 @@
             e.markTimer = Math.max(e.markTimer || 0, pr.markDuration);
             e.markBonus = Math.max(e.markBonus || 1.12, pr.markBonus);
             addDamageText(e.x, e.y - e.r - 14, "督办", "#ffd166", 1);
+          }
+          if (pr.kind === "rec") {
+            e.profile = (e.profile || 0) + 1;
+            e.profileTimer = 4;
+            if (e.profile >= 3) {
+              e.profile = 0;
+              profileBurst(e);
+            }
           }
           hitSomething = true;
           if (pr.crit && G.player.stats.critExplode) {
@@ -3345,12 +3488,18 @@
 
     const base = Math.max(2.6, Math.min(5.2, G.vh / 900 * 4.8));
     const groundY = G.vh * 0.77;
-    const chars = G.vw > 920 ? [
-      { id: "yi", x: G.vw * 0.53, flip: 1, phase: 0, scale: base * 0.94 },
-      { id: "rui", x: G.vw * 0.625, flip: -1, phase: 1.4, scale: base * 0.9 },
-      { id: "ji", x: G.vw * 0.72, flip: 1, phase: 2.5, scale: base * 0.92 },
-      { id: "peng", x: G.vw * 0.815, flip: -1, phase: 3.6, scale: base * 0.94 },
-      { id: "bin", x: G.vw * 0.91, flip: 1, phase: 4.7, scale: base * 0.92 }
+    const chars = G.vw > 1180 ? [
+      { id: "yi", x: G.vw * 0.49, flip: 1, phase: 0, scale: base * 0.86 },
+      { id: "rui", x: G.vw * 0.578, flip: -1, phase: 1.4, scale: base * 0.82 },
+      { id: "ji", x: G.vw * 0.666, flip: 1, phase: 2.5, scale: base * 0.84 },
+      { id: "peng", x: G.vw * 0.754, flip: -1, phase: 3.6, scale: base * 0.86 },
+      { id: "bin", x: G.vw * 0.842, flip: 1, phase: 4.7, scale: base * 0.84 },
+      { id: "tian", x: G.vw * 0.93, flip: -1, phase: 5.8, scale: base * 0.84 }
+    ] : G.vw > 920 ? [
+      { id: "yi", x: G.vw * 0.58, flip: 1, phase: 0, scale: base * 1.06 },
+      { id: "rui", x: G.vw * 0.69, flip: -1, phase: 1.4, scale: base },
+      { id: "ji", x: G.vw * 0.80, flip: 1, phase: 2.5, scale: base * 1.02 },
+      { id: "peng", x: G.vw * 0.90, flip: -1, phase: 3.6, scale: base * 1.04 }
     ] : [];
     for (const c of chars) {
       const bob = Math.sin(G.time * 1.8 + c.phase) * 4;
@@ -3539,7 +3688,7 @@
 
     // aura
     if (p.ult) {
-      const col = p.ult.type === "yi" ? "#ffd166" : p.ult.type === "rui" ? "#72d5ff" : p.ult.type === "peng" ? "#ffb35c" : p.ult.type === "bin" ? "#ff9bbd" : "#b89cff";
+      const col = p.ult.type === "yi" ? "#ffd166" : p.ult.type === "rui" ? "#72d5ff" : p.ult.type === "peng" ? "#ffb35c" : p.ult.type === "bin" ? "#ff9bbd" : p.ult.type === "tian" ? "#b388ff" : "#b89cff";
       ctx.save();
       ctx.globalAlpha = 0.16 + Math.sin(G.time * 8) * 0.05;
       ctx.fillStyle = col;
@@ -3669,6 +3818,23 @@
         ctx.restore();
       }
 
+      // 用户画像：叠满 3 层触发精准推送
+      if (e.profile > 0 || e.profileCount) {
+        const n = e.profile || e.profileCount || 0;
+        ctx.save();
+        ctx.translate(e.x, e.y - h * 0.62 - 22 + Math.sin(G.time * 5 + e.anim) * 1.2);
+        for (let i = 0; i < 3; i++) {
+          ctx.globalAlpha = i < n ? 1 : 0.3;
+          ctx.fillStyle = i < n ? "#b388ff" : "#3a2a52";
+          ctx.fillRect(-10 + i * 7, -3, 5, 5);
+          if (i < n) {
+            ctx.fillStyle = "#e0d0ff";
+            ctx.fillRect(-9 + i * 7, -2, 3, 1);
+          }
+        }
+        ctx.restore();
+      }
+
       // elite hp
       if (e.elite && !e.boss) {
         const pct = clamp(e.hp / e.maxHp, 0, 1);
@@ -3777,6 +3943,20 @@
         ctx.fillText("{}", 0, 2);
         ctx.globalAlpha = 0.35;
         A.R(ctx, -9, 0, 4, 1, "#6ba8ff");
+      } else if (pr.kind === "rec") {
+        ctx.rotate(pr.angle * 0.2 + Math.sin(pr.angle) * 0.15);
+        A.R(ctx, -6, -7, 12, 14, "#0b0c14");
+        A.R(ctx, -5, -6, 10, 12, "#3a2a52");
+        A.R(ctx, -5, -6, 10, 2, "#b388ff");
+        A.R(ctx, -3, -3, 3, 3, "#7ee0d5");
+        A.R(ctx, 1, -3, 2, 3, "#ff9bbd");
+        A.R(ctx, -3, 1, 2, 2, "#ffd166");
+        A.R(ctx, 0, 1, 3, 2, "#b388ff");
+        A.R(ctx, -3, 4, 6, 1, "#8d7aa8");
+        ctx.fillStyle = "#7ee0d5";
+        ctx.font = '5px "Ark Pixel", monospace';
+        ctx.textAlign = "center";
+        ctx.fillText("AI", 0, 11);
       } else if (pr.kind === "skill") {
         ctx.rotate(pr.angle * 0.25 + Math.sin(pr.angle) * 0.15);
         A.R(ctx, -7, -8, 14, 16, "#0b0c14");
@@ -3960,6 +4140,20 @@
         ctx.arc(e.x, e.y, e.r + pct * 30, 0, Math.PI * 2);
         ctx.stroke();
         ctx.restore();
+      } else if (e.type === "tianBeam") {
+        ctx.save();
+        ctx.globalAlpha = (e.life / e.max) * 0.9;
+        ctx.strokeStyle = e.color;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(e.x, e.y);
+        ctx.lineTo(e.x2, e.y2);
+        ctx.stroke();
+        ctx.fillStyle = "#e0d0ff";
+        ctx.fillRect(e.x - 2, e.y - 2, 4, 4);
+        ctx.fillStyle = "#7ee0d5";
+        ctx.fillRect(e.x2 - 3, e.y2 - 3, 6, 6);
+        ctx.restore();
       } else if (e.type === "stamp") {
         ctx.save();
         ctx.translate(e.x, e.y);
@@ -4041,6 +4235,7 @@
     else if (u.type === "rui") drawRuiUlt(ctx, u);
     else if (u.type === "peng") drawPengUlt(ctx, u);
     else if (u.type === "bin") drawBinUlt(ctx, u);
+    else if (u.type === "tian") drawTianUlt(ctx, u);
     // Ji's conference table is drawn beneath the actors (see renderWorld)
   }
 
@@ -4475,6 +4670,81 @@
     ctx.restore();
   }
 
+  function drawTianUlt(ctx, u) {
+    const rot = G.time * 1.1;
+    ctx.save();
+    ctx.translate(u.x, u.y);
+    // 数据矩阵场
+    ctx.globalAlpha = 0.1;
+    ctx.fillStyle = "#b388ff";
+    ctx.beginPath();
+    ctx.arc(0, 0, 210, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 0.5;
+    ctx.strokeStyle = "#b388ff";
+    ctx.lineWidth = 2;
+    ctx.setLineDash([7, 6]);
+    ctx.beginPath();
+    ctx.arc(0, 0, 190, rot, rot + Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    // 数据网格
+    ctx.globalAlpha = 0.18;
+    ctx.strokeStyle = "#7ee0d5";
+    ctx.lineWidth = 1;
+    for (let i = 0; i < 4; i++) {
+      const r = 45 + i * 32;
+      ctx.beginPath();
+      ctx.arc(0, 0, r, rot + i, rot + i + Math.PI * 1.4);
+      ctx.stroke();
+    }
+    // 智能体
+    const n = Math.max(1, u.agents || 3);
+    for (let i = 0; i < n; i++) {
+      const a = u.orbit + (i / n) * Math.PI * 2;
+      const ax = Math.cos(a) * 58;
+      const ay = -26 + Math.sin(a) * 30;
+      ctx.globalAlpha = 0.85;
+      ctx.fillStyle = "#0b0c14";
+      ctx.fillRect(ax - 8, ay - 8, 16, 16);
+      ctx.fillStyle = i % 2 ? "#b388ff" : "#7ee0d5";
+      ctx.fillRect(ax - 6, ay - 6, 12, 12);
+      ctx.fillStyle = "#10121e";
+      ctx.font = '6px "Ark Pixel", monospace';
+      ctx.textAlign = "center";
+      ctx.fillText("AI", ax, ay + 2);
+      ctx.globalAlpha = 0.4;
+      ctx.strokeStyle = "#7ee0d5";
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(ax, ay);
+      ctx.stroke();
+    }
+    // 中心矩阵
+    ctx.globalAlpha = 0.55;
+    ctx.strokeStyle = "#b388ff";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(0, -14);
+    ctx.lineTo(14, 10);
+    ctx.lineTo(-14, 10);
+    ctx.closePath();
+    ctx.stroke();
+    ctx.globalAlpha = 0.9;
+    ctx.fillStyle = "#e0d0ff";
+    ctx.font = '10px "Ark Pixel", monospace';
+    ctx.fillText("智能体矩阵 · 多智能体接管", 0, -150);
+    // 数据流
+    for (let i = 0; i < 10; i++) {
+      const a = rot * 1.7 + i * 0.9;
+      const rr = 50 + (i % 4) * 30;
+      ctx.globalAlpha = 0.45;
+      ctx.fillStyle = i % 2 ? "#b388ff" : "#7ee0d5";
+      ctx.fillRect(Math.cos(a) * rr, Math.sin(a) * rr * 0.65, 2, 2);
+    }
+    ctx.restore();
+  }
+
   function drawParticles(ctx) {
     for (const p of G.particles) {
       const a = clamp(p.life / p.max, 0, 1);
@@ -4570,7 +4840,8 @@
         spawn: Math.round((e.spawn || 0) * 100) / 100,
         slow: Math.round((e.slow || 0) * 100) / 100,
         phase: !!e.phase,
-        mark: e.markTimer > 0
+        mark: e.markTimer > 0,
+        profile: e.profile || 0
       })),
       projectiles: G.projectiles.map((p) => ({
         kind: p.kind, x: Math.round(p.x), y: Math.round(p.y), angle: p.angle,
@@ -4686,6 +4957,7 @@
         slow: e.slow || 0,
         phase: !!e.phase,
         mark: !!e.mark,
+        profile: e.profile || 0,
         dead: false
       };
     });

@@ -663,6 +663,37 @@ kbd {
   padding: 2px 6px 8px 2px;
 }
 
+.roster.roster-dense {
+  gap: 6px;
+}
+
+.roster.roster-dense .char-card {
+  min-height: 96px;
+  grid-template-columns: 88px 1fr;
+  gap: 8px;
+  padding: 6px;
+}
+
+.roster.roster-dense .char-name {
+  font-size: 22px;
+  margin: 2px 0;
+}
+
+.roster.roster-dense .char-role {
+  font-size: 9px;
+}
+
+.roster.roster-dense .char-tagline {
+  font-size: 10px;
+  -webkit-line-clamp: 1;
+}
+
+.roster.roster-dense .char-mini-stats {
+  margin-top: 3px;
+  gap: 6px;
+  font-size: 8px;
+}
+
 .char-card {
   position: relative;
   flex: 1 1 0;
