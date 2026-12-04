@@ -44,6 +44,17 @@
     return 1;
   }
 
+  /* 绩效评级：结合本层用时与死亡次数；加班模式阈值放宽 1.25 倍 */
+  const GRADE_ORDER = { S: 4, A: 3, B: 2, C: 1 };
+
+  function gradeFor(time, deaths, overtime) {
+    const t = overtime ? 1.25 : 1;
+    if ((deaths || 0) <= 0 && time <= 110 * t) return "S";
+    if ((deaths || 0) <= 0 && time <= 150 * t) return "A";
+    if (time <= 230 * t || (deaths || 0) <= 1) return "B";
+    return "C";
+  }
+
   function loadProfile() {
     let p = null;
     try {
@@ -415,7 +426,7 @@
      ============================================================ */
 
   function getCard(id) {
-    return D.CARDS.find((c) => c.id === id) || null;
+    return D.CARDS.find((c) => c.id === id) || (D.EVOLUTIONS || []).find((c) => c.id === id) || null;
   }
 
   function withPlayer(p, fn) {
@@ -452,7 +463,9 @@
       markDuration: 0, markBonus: 0, bounce: 0,
       profilePower: 0, profileRadiusPct: 0, agentCount: 0,
       deliverPower: 0, deliverRadiusPct: 0,
-      burnPowerPct: 0, burnDuration: 0
+      burnPowerPct: 0, burnDuration: 0,
+      hpDrain: 0, dashDmg: 0, internExtra: 0, internDmgPct: 0,
+      ultInvuln: 0, reviveInvuln: 0
     };
     for (const id in G.run.cards) {
       const card = getCard(id);
@@ -471,6 +484,36 @@
         if (typeof am[k] === "number") m[k] = (m[k] || 0) + am[k];
       }
     }
+
+    // 流派套装：按拥有卡（含进化）的流派计数，达到 3/5 件并入效果
+    if (!G.run.setsSeen) G.run.setsSeen = {};
+    const setCounts = {};
+    for (const id in G.run.cards) {
+      if (!(G.run.cards[id] > 0)) continue;
+      const card = getCard(id);
+      if (!card || !card.archetype) continue;
+      if (card.owner !== "all" && card.owner !== p.charId) continue;
+      setCounts[card.archetype] = (setCounts[card.archetype] || 0) + 1;
+    }
+    for (const arch in setCounts) {
+      const def = D.ARCHETYPES && D.ARCHETYPES[arch];
+      if (!def) continue;
+      const tier = setCounts[arch] >= 5 ? 5 : setCounts[arch] >= 3 ? 3 : 0;
+      if (!tier) continue;
+      const bonus = tier === 5 ? def.mods5 : def.mods3;
+      for (const k in bonus) m[k] = (m[k] || 0) + bonus[k];
+      const key = arch + ":" + tier;
+      if (G.run.setsSeen[key] !== true) {
+        G.run.setsSeen[key] = true;
+        if (!p.isGuest) {
+          const label = def.label + " · " + (tier === 5 ? "五件套" : "三件套");
+          toast("套装激活：" + label + "（" + (tier === 5 ? def.set5 : def.set3) + "）", "gold");
+          emit("setactive", { archetype: arch, tier, label });
+          checkAchievements("setactive", { archetype: arch, tier });
+        }
+      }
+    }
+
     const s = {
       maxHp: Math.round(base.hp + m.maxHp),
       speed: base.speed * (1 + m.movePct),
@@ -484,7 +527,7 @@
       pickup: base.pickup + m.pickup,
       xpMult: 1 + base.xpPct + m.xpPct,
       area: 1 + (base.areaPct || 0) + m.areaPct,
-      dr: clamp(base.drPct + m.drPct, 0, 0.6),
+      dr: clamp(base.drPct + m.drPct, -0.5, 0.6),
       regen: base.regen + m.regen,
       dodge: clamp(m.dodge, 0, 0.55),
       thorns: m.thornsPct,
@@ -531,8 +574,16 @@
       burnDuration: 3 + m.burnDuration,
       overtimeMax: G.run.level >= D.AWAKEN_LEVEL ? 15 : 10,
       awake,
-      volleySpecial: 0
+      volleySpecial: 0,
+      hpDrain: Math.max(0, m.hpDrain || 0),
+      dashDmg: Math.max(0, m.dashDmg || 0),
+      internExtra: Math.max(0, Math.round(m.internExtra || 0)),
+      internDmgPct: Math.max(0, m.internDmgPct || 0),
+      ultInvuln: Math.max(0, m.ultInvuln || 0),
+      reviveInvuln: Math.max(0, m.reviveInvuln || 0)
     };
+    if (G.run.overtime) s.xpMult *= 1.25;
+    if (G.run.dailyXpPct) s.xpMult += G.run.dailyXpPct;
     p.stats = s;
 
     const oldMax = p.maxHp || s.maxHp;
@@ -665,6 +716,10 @@
       damageDealt: 0,
       damageTaken: 0,
       awakened: false,
+      overtime: false,
+      daily: null,
+      dailyXpPct: 0,
+      setsSeen: {},
       startedAt: Date.now()
     };
     G.pendingLevelUps = 0;
@@ -678,9 +733,30 @@
     G.coop.role = null;
     G.coop.room = null;
     prepareRun(charId, nickname);
+    G.run.overtime = !!(G.profile.overtimeOn && G.profile.allClear);
     createPlayer();
     startFloor(0, "fresh");
     emit("runstart", getRunSummary());
+  }
+
+  function startDaily(dateStr) {
+    const cfg = buildDailyConfig(dateStr || todayStr());
+    G.coop.active = false;
+    G.coop.role = null;
+    G.coop.room = null;
+    prepareRun(cfg.charId, "");
+    G.run.daily = cfg;
+    createPlayer();
+    startFloor(0, "fresh");
+    emit("runstart", getRunSummary());
+    toast("每日摸鱼 " + cfg.date + " · 今日值班：「" + G.run.char.name + "」", "gold");
+  }
+
+  function toggleOvertime() {
+    if (!G.profile.allClear) return false;
+    G.profile.overtimeOn = !G.profile.overtimeOn;
+    saveProfile();
+    return G.profile.overtimeOn;
   }
 
   function startCoopHost(room, me) {
@@ -709,6 +785,8 @@
       guestStarted: false
     };
     prepareRun(hostInfo.charId, hostInfo.name);
+    G.run.overtime = false;
+    G.run.daily = null;
     createPlayer();
     createAlly(guestInfo.charId, guestInfo.name);
     G.players = [G.player, G.ally];
@@ -778,12 +856,41 @@
     };
   }
 
+  /* 楼层副本：加班模式与每日修饰词叠加在原始楼层配置上（不污染源数据） */
+  function applyFloorMods(baseFloor, index) {
+    const f = Object.assign({}, baseFloor);
+    f.weights = Object.assign({}, baseFloor.weights);
+    const labels = [];
+    if (G.run.overtime) {
+      f.hpMul *= 1.5;
+      f.dmgMul *= 1.3;
+      f.spawnMul *= 1.15;
+      f.speedMul *= 1.1;
+      labels.push("加班模式");
+    }
+    G.run.dailyXpPct = 0;
+    const dm = G.run.daily && G.run.daily.mods ? G.run.daily.mods[index] : null;
+    if (dm) {
+      if (dm.hpMul) f.hpMul *= dm.hpMul;
+      if (dm.dmgMul) f.dmgMul *= dm.dmgMul;
+      if (dm.spawnMul) f.spawnMul *= dm.spawnMul;
+      if (dm.speedMul) f.speedMul *= dm.speedMul;
+      if (dm.xpPct) G.run.dailyXpPct = dm.xpPct;
+      if (dm.rangedMul && f.weights.printer) f.weights.printer = Math.min(0.5, f.weights.printer * dm.rangedMul);
+      if (dm.exploderMul && f.weights.exploder) f.weights.exploder = Math.min(0.5, f.weights.exploder * dm.exploderMul);
+      if (dm.hazard && !f.hazard) f.hazard = dm.hazard;
+      labels.push(dm.name);
+    }
+    f.additionalLabel = labels.join(" + ");
+    return f;
+  }
+
   function startFloor(index, mode) {
     const floor = D.FLOORS[index];
     if (!floor) return;
     G.run.floorIndex = index;
-    G.floor = floor;
-    G.bg = A.buildBackground(floor);
+    G.floor = applyFloorMods(floor, index);
+    G.bg = A.buildBackground(G.floor);
     G.state = "intro";
     G.introLeft = 2.8;
 
@@ -802,6 +909,7 @@
     G.delayed = [];
     G.floorKills = 0;
     G.floorTime = 0;
+    G.floorDeaths = 0;
     G.combo = 0;
     G.comboTimer = 0;
     G.maxCombo = 0;
@@ -874,7 +982,7 @@
     // single-player checkpoints; co-op sessions live only while the room lives
     if (!G.coop.active) {
       G.checkpoint = snapshotRun();
-      writeRunSave(G.checkpoint);
+      if (!G.run.daily) writeRunSave(G.checkpoint);
     }
 
     emit("intro", {
@@ -887,7 +995,8 @@
         mod: floor.mod,
         modDesc: floor.modDesc,
         color: floor.color,
-        tip: floor.tip
+        tip: floor.tip,
+        additionalLabel: floor.additionalLabel || ""
       },
       run: getRunSummary()
     });
@@ -928,6 +1037,7 @@
       reviveMax: G.player.reviveMax || 0,
       revives: G.player.revives || 0,
       ultCharge: G.player.ultCharge,
+      overtime: !!G.run.overtime,
       savedAt: Date.now()
     };
   }
@@ -971,6 +1081,10 @@
       damageDealt: save.damageDealt || 0,
       damageTaken: save.damageTaken || 0,
       awakened: (save.level || 1) >= D.AWAKEN_LEVEL,
+      overtime: !!save.overtime,
+      daily: null,
+      dailyXpPct: 0,
+      setsSeen: {},
       startedAt: Date.now()
     };
     createPlayer();
@@ -1004,7 +1118,7 @@
       }
       G.coop.active = false;
     }
-    if (save && G.run && !wasCoop) {
+    if (save && G.run && !wasCoop && !G.run.daily) {
       if (G.nextCheckpoint && G.state === "result") {
         writeRunSave(G.nextCheckpoint);
       } else if (G.checkpoint) {
@@ -1085,7 +1199,7 @@
             pl.hp = pl.maxHp * 0.5;
             pl.x = mate.x + 34;
             pl.y = mate.y;
-            pl.invuln = 2;
+            pl.invuln = 2 + ((pl.stats && pl.stats.reviveInvuln) || 0);
             spawnBurst(pl.x, pl.y, "#7ee0d5", 18, 140, 3);
             toast(pl.nickname + " 重新上线了", "gold");
             if (G.coop.active) sendCoopEvent({ type: "revive", who: pl.isGuest ? "guest" : "host" });
@@ -1137,6 +1251,16 @@
       if (Math.random() < 0.7) {
         G.effects.push({ type: "afterimage", x: p.x, y: p.y, life: 0.26, max: 0.26, facing: p.facing });
       }
+      // 带薪神仙：冲刺撞击伤害，每次冲刺每个敌人只结一次
+      if (s.dashDmg > 0) {
+        for (const e of G.enemies) {
+          if (e.dead || e.dashHitId === p.dashId) continue;
+          if (dist(e.x, e.y, p.x, p.y) < e.r + p.r + 6) {
+            e.dashHitId = p.dashId;
+            hurtEnemy(e, s.dashDmg, { color: "#7ee0d5" });
+          }
+        }
+      }
     }
 
     let speed = s.speed;
@@ -1161,6 +1285,10 @@
     // regen
     if (s.regen > 0 && p.hp < p.maxHp) {
       p.hp = Math.min(p.maxHp, p.hp + s.regen * dt);
+    }
+    // 诅咒卡：持续流失生命，但不会致死
+    if (s.hpDrain > 0) {
+      p.hp = Math.max(1, p.hp - s.hpDrain * dt);
     }
     // shields
     if (s.shieldHp > 0) {
@@ -1297,6 +1425,7 @@
     if (!p || p.dashCd > 0 || G.state !== "playing") return;
     p.dashTimer = 0.16;
     p.dashCd = p.stats.dashCd;
+    p.dashId = (p.dashId || 0) + 1;
     p.invuln = Math.max(p.invuln, 0.34);
     const mx = (G.keys.KeyD || G.keys.ArrowRight ? 1 : 0) - (G.keys.KeyA || G.keys.ArrowLeft ? 1 : 0);
     const my = (G.keys.KeyS || G.keys.ArrowDown ? 1 : 0) - (G.keys.KeyW || G.keys.ArrowUp ? 1 : 0);
@@ -1724,7 +1853,7 @@
 
   function syncInterns() {
     let n = 0;
-    for (const p of G.players) if (p && p.stats) n = Math.max(n, p.stats.internLvl || 0);
+    for (const p of G.players) if (p && p.stats) n = Math.max(n, (p.stats.internLvl || 0) + (p.stats.internExtra || 0));
     while (G.interns.length > n) G.interns.pop();
     while (G.interns.length < n) {
       G.interns.push({
@@ -1752,7 +1881,7 @@
         const target = nearestEnemy(ix, iy, 460);
         if (target) {
           const ang = Math.atan2(target.y - iy, target.x - ix);
-          const proj = spawnPlayerProjectile("intern", ang, s.damage * 0.32, {
+          const proj = spawnPlayerProjectile("intern", ang, s.damage * 0.32 * (1 + (s.internDmgPct || 0)), {
             pierce: 0,
             speed: 680,
             size: 0.8,
@@ -1777,9 +1906,10 @@
     const p = G.player;
     if (!p || G.state !== "playing" || p.ult || p.ultCharge < 100) return;
     p.ultCharge = 0;
-    p.invuln = Math.max(p.invuln, 0.8);
-    G.cam.shake = Math.max(G.cam.shake, 8);
     const s = p.stats;
+    // CI/CD 全自动：必杀期间无敌
+    p.invuln = Math.max(p.invuln, s.ultInvuln > 0 ? 6 + (s.ultDuration || 0) : 0.8);
+    G.cam.shake = Math.max(G.cam.shake, 8);
     if (G.run.charId === "yi") {
       p.ult = {
         type: "yi",
@@ -2954,7 +3084,7 @@
     if (p.revives > 0) {
       p.revives--;
       p.hp = p.maxHp * 0.5;
-      p.invuln = 3;
+      p.invuln = 3 + ((p.stats && p.stats.reviveInvuln) || 0);
       p.reviveFlash = 1.2;
       G.cam.shake = 14;
       G.effects.push({ type: "ultRing", x: p.x, y: p.y, life: 0.9, max: 0.9, color: "#72d5ff", r: 220 });
@@ -2982,11 +3112,16 @@
       }
     }
     p.hp = 0;
+    G.floorDeaths = (G.floorDeaths || 0) + 1;
+    G.profile.deaths = (G.profile.deaths || 0) + 1;
+    saveProfile();
     G.state = "dead";
     G.cam.shake = 16;
     if (G.coop.active && G.coop.role === "host") sendCoopEvent({ type: "death" });
     if (window.MOYU_AUDIO) window.MOYU_AUDIO.sfx("death");
-    emit("death", getResultData(true));
+    const ddata = getResultData(true);
+    checkAchievements("death", ddata);
+    emit("death", ddata);
     pushHud(true);
   }
 
@@ -3160,12 +3295,37 @@
      升级三选一
      ============================================================ */
 
+  function curseLevels() {
+    let n = 0;
+    for (const id in G.run.cards) {
+      const c = getCard(id);
+      if (c && c.cursed) n += G.run.cards[id] || 0;
+    }
+    return n;
+  }
+
   function rollChoices() {
     const charIds = [...new Set(G.players.map((p) => p.charId))];
     const owned = G.run.cards;
-    const eligible = D.CARDS.filter((c) => (c.owner === "all" || charIds.includes(c.owner)) && (owned[c.id] || 0) < c.max);
+    const eligible = D.CARDS.filter((c) =>
+      (c.owner === "all" || charIds.includes(c.owner)) &&
+      (owned[c.id] || 0) < c.max &&
+      (!c.cursed || (G.run.level >= 6 && curseLevels() < 3))
+    );
     const result = [];
     const used = new Set();
+
+    // 进化保底：满足条件的未获进化卡优先占据前几位
+    for (const evo of (D.EVOLUTIONS || [])) {
+      if (result.length >= 3) break;
+      if (evo.owner !== "all" && !charIds.includes(evo.owner)) continue;
+      if (owned[evo.id]) continue;
+      const baseCard = getCard(evo.base);
+      if (!baseCard || (owned[evo.base] || 0) < baseCard.max) continue;
+      if (!(owned[evo.req] > 0)) continue;
+      result.push(evo);
+      used.add(evo.id);
+    }
 
     const weightedPick = (pool) => {
       let total = 0;
@@ -3231,12 +3391,16 @@
         ownerLabel: c.ownerLabel,
         typeLabel: c.typeLabel,
         level: c.level,
-        max: c.card.max
+        max: c.card.max,
+        archetype: c.card.archetype || null,
+        cursed: !!c.card.cursed,
+        isEvolution: c.card.type === "evolution"
       }))
     });
     if (G.coop.active && G.coop.role === "host") {
       sendCoopEvent({ type: "levelup", level: G.run.level, choices: G.choices.map((c) => c.card.name) });
     }
+    checkAchievements("levelup", {});
     pushHud(true);
     if (window.MOYU_AUDIO) window.MOYU_AUDIO.sfx("card");
   }
@@ -3252,9 +3416,20 @@
     for (const pl of G.players) {
       if (pl) pl.hp = Math.min(pl.maxHp, pl.hp + (pl.stats.levelHeal || 0));
     }
-    spawnBurst(G.player.x, G.player.y - 10, "#ffd166", 18, 180, 3);
-    toast("获得：" + card.name + (G.run.cards[card.id] >= card.max ? " · 已满级" : ""), "gold");
-    emit("cardpicked", { id: card.id, name: card.name, level: G.run.cards[card.id], max: card.max });
+    if (card.type === "evolution") {
+      spawnBurst(G.player.x, G.player.y - 10, "#ffd166", 42, 340, 4);
+      spawnBurst(G.player.x, G.player.y - 10, "#fff3c8", 20, 220, 3);
+      G.cam.shake = Math.max(G.cam.shake, 5);
+      toast("进化！「" + card.name + "」已上线生产环境", "gold");
+    } else if (card.cursed) {
+      spawnBurst(G.player.x, G.player.y - 10, "#c86bff", 24, 220, 3);
+      toast("加班卡：「" + card.name + "」，代价自负", "warn");
+    } else {
+      spawnBurst(G.player.x, G.player.y - 10, "#ffd166", 18, 180, 3);
+      toast("获得：" + card.name + (G.run.cards[card.id] >= card.max ? " · 已满级" : ""), "gold");
+    }
+    emit("cardpicked", { id: card.id, name: card.name, level: G.run.cards[card.id], max: card.max, cursed: !!card.cursed, isEvolution: card.type === "evolution", rarity: card.rarity });
+    checkAchievements("cardpick", { rarity: card.rarity, cursed: !!card.cursed, isEvolution: card.type === "evolution" });
     pushHud(true);
     if (window.MOYU_AUDIO) window.MOYU_AUDIO.sfx("pick");
     if (G.pendingLevelUps > 0) {
@@ -3291,7 +3466,10 @@
         ownerLabel: c.ownerLabel,
         typeLabel: c.typeLabel,
         level: c.level,
-        max: c.card.max
+        max: c.card.max,
+        archetype: c.card.archetype || null,
+        cursed: !!c.card.cursed,
+        isEvolution: c.card.type === "evolution"
       }))
     });
     if (G.coop.active && G.coop.role === "host") {
@@ -3509,10 +3687,172 @@
       damageDealt: Math.round(G.run.damageDealt),
       damageTaken: Math.round(G.run.damageTaken),
       revives: G.player.revives,
+      hpPct: Math.max(0, G.player.hp) / Math.max(1, G.player.maxHp),
       stars: starsFor(G.floorTime),
+      grade: gradeFor(G.floorTime, G.floorDeaths, !!G.run.overtime),
+      overtime: !!G.run.overtime,
+      dailyDate: G.run.daily ? G.run.daily.date : null,
       cards: Object.assign({}, G.run.cards),
       line: G.floor ? (D.FLOOR_QUOTES[G.floor.id] || [G.floor.resultLine])[0] : ""
     };
+  }
+
+  /* ============================================================
+     每日挑战 / 成就系统
+     ============================================================ */
+
+  function mulberry32(seed) {
+    let a = seed >>> 0;
+    return function () {
+      a |= 0;
+      a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function todayStr() {
+    const d = new Date();
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  }
+
+  /* 每日配置：日期做种子，只决定当日角色与各层修饰词（不锁战斗 RNG） */
+  function buildDailyConfig(dateStr) {
+    const ymd = (dateStr || todayStr()).replace(/-/g, "");
+    let seed = 0;
+    for (let i = 0; i < ymd.length; i++) seed = (seed * 31 + (ymd.charCodeAt(i) - 48)) >>> 0;
+    const rng = mulberry32(seed);
+    const charIds = Object.keys(D.CHARS);
+    const charId = charIds[Math.floor(rng() * charIds.length) % charIds.length];
+    const pool = (D.DAILY_MODS || []).slice();
+    const mods = [];
+    for (let i = 0; i < D.FLOORS.length; i++) {
+      if (!pool.length) {
+        mods.push(null);
+        continue;
+      }
+      const k = Math.floor(rng() * pool.length) % pool.length;
+      mods.push(pool.splice(k, 1)[0]);
+    }
+    return { date: dateStr || todayStr(), seed, charId, mods };
+  }
+
+  function dailyBest() {
+    const rec = G.profile.daily && G.profile.daily[todayStr()];
+    return rec || null;
+  }
+
+  function unlockAchv(id) {
+    const def = (D.ACHIEVEMENTS || []).find((a) => a.id === id);
+    if (!def) return false;
+    if (!G.profile.achievements) G.profile.achievements = {};
+    if (G.profile.achievements[id]) return false;
+    G.profile.achievements[id] = Date.now();
+    saveProfile();
+    toast("成就解锁：「" + def.name + "」", "gold");
+    if (window.MOYU_AUDIO) window.MOYU_AUDIO.sfx("clear");
+    emit("achv", { id, item: def, count: achvCount() });
+    return true;
+  }
+
+  function achvCount() {
+    let n = 0;
+    const got = G.profile.achievements || {};
+    for (const a of D.ACHIEVEMENTS || []) if (got[a.id]) n++;
+    return n;
+  }
+
+  function getAchvList() {
+    const got = G.profile.achievements || {};
+    return {
+      items: (D.ACHIEVEMENTS || []).map((a) => ({
+        id: a.id,
+        icon: a.icon,
+        name: a.name,
+        desc: a.desc,
+        unlocked: !!got[a.id],
+        at: got[a.id] || null
+      })),
+      count: achvCount(),
+      total: (D.ACHIEVEMENTS || []).length
+    };
+  }
+
+  function countOwnedCards(pred) {
+    let n = 0;
+    for (const id in G.run.cards) {
+      const c = getCard(id);
+      if (c && pred(c)) n++;
+    }
+    return n;
+  }
+
+  /* 成就检查：联机局只判合作通关，其余成就仅单机（含每日）路径 */
+  function checkAchievements(trigger, data) {
+    if (!G.run || !G.profile) return;
+    if (G.coop.active) {
+      if (trigger === "victory") unlockAchv("a_coop_clear");
+      return;
+    }
+    const daily = !!G.run.daily;
+    const otu = !!G.run.overtime;
+    switch (trigger) {
+      case "floorclear":
+        if (daily) break;
+        unlockAchv("a_first_floor");
+        if (data.stars >= 3) unlockAchv("a_star3_any");
+        if (data.grade === "S") unlockAchv("a_grade_s");
+        if ((G.profile.totalKills || 0) >= 50000) unlockAchv("a_kill50k");
+        if (G.run.totalKills >= 5000) unlockAchv("a_kill5000");
+        if (G.maxCombo >= 100) unlockAchv("a_combo100");
+        if (data.hpPct != null && data.hpPct < 0.05) unlockAchv("a_hp1");
+        if (countOwnedCards((c) => c.cursed) >= 3) unlockAchv("a_curse_three");
+        if (!otu) {
+          let all3 = true;
+          let allS = true;
+          for (const f of D.FLOORS) {
+            if ((G.profile.stars[f.id] || 0) < 3) all3 = false;
+            const g = G.profile.bestGrade && G.profile.bestGrade[f.id];
+            if (!g || GRADE_ORDER[g] < GRADE_ORDER.S) allS = false;
+          }
+          if (all3) unlockAchv("a_star3_all");
+          if (allS) unlockAchv("a_grade_all_s");
+        } else if (G.profile.overtimeStars) {
+          let all3 = true;
+          for (const f of D.FLOORS) if ((G.profile.overtimeStars[f.id] || 0) < 3) all3 = false;
+          if (all3) unlockAchv("a_otu_3star");
+        }
+        break;
+      case "victory":
+        if (daily) {
+          unlockAchv("a_daily_first");
+        } else {
+          unlockAchv("a_all_clear");
+          if (otu) unlockAchv("a_otu_clear");
+          if (data.totalTime <= 960) unlockAchv("a_speed_clear");
+        }
+        break;
+      case "death":
+        if ((G.profile.deaths || 0) >= 10) unlockAchv("a_die10");
+        if (G.maxCombo >= 100) unlockAchv("a_combo100");
+        break;
+      case "levelup":
+        if (G.run.level >= MAX_LEVEL) unlockAchv("a_lv24");
+        break;
+      case "cardpick":
+        if (data.rarity === "legend") unlockAchv("a_legend");
+        if (data.cursed) unlockAchv("a_curse_first");
+        if (data.isEvolution) {
+          unlockAchv("a_evo_first");
+          if (countOwnedCards((c) => c.type === "evolution") >= 3) unlockAchv("a_evo_three");
+        }
+        break;
+      case "setactive":
+        unlockAchv("a_set_first");
+        if (data.tier >= 5) unlockAchv("a_set_five");
+        break;
+    }
   }
 
   function completeFloor() {
@@ -3524,13 +3864,24 @@
     G.hazards = [];
     const data = getResultData(false);
     const floorId = G.floor.id;
-    const oldStars = G.profile.stars[floorId] || 0;
-    G.profile.stars[floorId] = Math.max(oldStars, data.stars);
-    if (!G.profile.bestTime[floorId] || data.time < G.profile.bestTime[floorId]) {
-      G.profile.bestTime[floorId] = data.time;
+    const isDaily = !!G.run.daily;
+    if (!isDaily) {
+      const oldStars = G.profile.stars[floorId] || 0;
+      G.profile.stars[floorId] = Math.max(oldStars, data.stars);
+      if (!G.profile.bestTime[floorId] || data.time < G.profile.bestTime[floorId]) {
+        G.profile.bestTime[floorId] = data.time;
+      }
+      if (!G.profile.bestGrade) G.profile.bestGrade = {};
+      if (!G.profile.bestGrade[floorId] || GRADE_ORDER[data.grade] > GRADE_ORDER[G.profile.bestGrade[floorId]]) {
+        G.profile.bestGrade[floorId] = data.grade;
+      }
+      if (G.run.overtime) {
+        if (!G.profile.overtimeStars) G.profile.overtimeStars = {};
+        G.profile.overtimeStars[floorId] = Math.max(G.profile.overtimeStars[floorId] || 0, data.stars);
+      }
     }
     G.profile.totalKills = (G.profile.totalKills || 0) + G.floorKills;
-    if (G.floor.id === D.FLOORS.length) {
+    if (G.floor.id === D.FLOORS.length && !isDaily) {
       G.profile.clears = (G.profile.clears || 0) + 1;
     }
     saveProfile();
@@ -3548,11 +3899,26 @@
     if (window.MOYU_AUDIO) window.MOYU_AUDIO.sfx("clear");
 
     if (G.floor.id === D.FLOORS.length) {
-      G.profile.allClear = true;
+      if (isDaily) {
+        const rec = G.profile.daily && G.profile.daily[G.run.daily.date];
+        if (!rec || data.totalTime < rec.bestTime) {
+          G.profile.daily = G.profile.daily || {};
+          G.profile.daily[G.run.daily.date] = {
+            bestTime: data.totalTime,
+            grade: data.grade,
+            stars: data.stars,
+            charId: G.run.charId
+          };
+        }
+      } else {
+        if (!G.run.overtime) G.profile.allClear = true;
+        G.profile.overtimeClears = (G.profile.overtimeClears || 0) + (G.run.overtime ? 1 : 0);
+      }
       saveProfile();
-      writeRunSave(null);
+      if (!isDaily) writeRunSave(null);
       G.state = "victory";
       const vdata = Object.assign(data, { line: pick(D.VICTORY_LINES) });
+      checkAchievements("victory", vdata);
       if (G.coop.active && G.coop.role === "host") sendCoopEvent({ type: "victory", data: vdata });
       emit("victory", vdata);
     } else {
@@ -3565,6 +3931,7 @@
       if (G.coop.active && G.coop.role === "host") sendCoopEvent({ type: "result", data });
       emit("floorclear", data);
     }
+    checkAchievements("floorclear", data);
     pushHud(true);
   }
 
@@ -3629,7 +3996,10 @@
           level: G.run.cards[id],
           max: c.max,
           rarity: c.rarity,
-          owner: c.owner
+          owner: c.owner,
+          archetype: c.archetype || null,
+          cursed: !!c.cursed,
+          isEvolution: c.type === "evolution"
         };
       })
       .filter(Boolean)
@@ -5646,6 +6016,11 @@
     hasRunSave: () => !!readRunSave(),
     getProfile: () => G.profile,
     saveProfile,
+    startDaily,
+    toggleOvertime,
+    getAchvList,
+    dailyBest,
+    todayStr,
     getState: () => G.state,
     pushHud,
     debug: {
@@ -5728,7 +6103,21 @@
       },
       render() { render(); },
       getChoices() { return G.choices; },
-      skipIntro() { beginPlay(); }
+      skipIntro() { beginPlay(); },
+      unlockAchv(id) { return unlockAchv(id); },
+      grantEvo(id) {
+        const evo = (D.EVOLUTIONS || []).find((e) => e.id === id);
+        if (!evo || !G.run) return;
+        const baseCard = getCard(evo.base);
+        const reqCard = getCard(evo.req);
+        if (baseCard) G.run.cards[evo.base] = baseCard.max;
+        if (reqCard) G.run.cards[evo.req] = Math.max(1, G.run.cards[evo.req] || 1);
+        computeStats(true);
+        pushHud(true);
+      },
+      startDaily(dateStr) { startDaily(dateStr); },
+      toggleOvertime() { return toggleOvertime(); },
+      achv() { return getAchvList(); }
     }
   };
 

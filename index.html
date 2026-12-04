@@ -145,15 +145,17 @@
           <button class="pixel-btn primary big" id="btnStart"><span>开始摸鱼</span><i>START</i></button>
           <button class="pixel-btn coop big" id="btnCoop"><span>联机合作</span><i>2P CO-OP</i></button>
           <button class="pixel-btn big" id="btnContinue"><span>继续摸鱼</span><i>CONTINUE</i></button>
+          <button class="pixel-btn daily big" id="btnDaily"><span>每日摸鱼 <b id="dailyState"></b></span><i>DAILY</i></button>
+          <button class="pixel-btn quiet" id="btnAchv"><span>摸鱼履历 <b id="achvCountTag"></b></span><i>RECORD</i></button>
           <button class="pixel-btn quiet" id="btnTitleHelp"><span>操作说明</span><i>HOW TO</i></button>
         </div>
         <div class="title-footnote">
-          <span>每层清理 <b>1000</b> 只怪物</span><i></i><span>等级上限 <b>45</b></span><i></i><span><b>Lv.24</b> 觉醒</span><i></i><span>升级三选一</span>
+          <span>每层清理 <b>1000</b> 只怪物</span><i></i><span>等级上限 <b>45</b></span><i></i><span><b>Lv.24</b> 觉醒</span><i></i><span>升级三选一 · 流派套装</span>
         </div>
       </div>
 
       <div class="title-credits">
-        <span id="titleVersion">v1.1 · 工位无尽</span>
+        <span id="titleVersion">v1.3 · 工位进化 · 十层</span>
         <span>本故事纯属虚构，如有雷同，都是同事。</span>
       </div>
       <div class="title-controls-hint"><kbd>WASD</kbd> 移动 <kbd>SPACE</kbd> 冲刺 <kbd>E</kbd> 必杀 <kbd>ESC</kbd> 暂停</div>
@@ -289,9 +291,11 @@
           <button class="setting-toggle" data-setting="autoUlt"><span>自动必杀</span><b>ON</b></button>
           <button class="setting-toggle" data-setting="speed"><span>游戏速度</span><b>1×</b></button>
         </div>
+        <div class="pause-archetypes" id="pauseArchetypes"></div>
         <div class="pause-buttons">
           <button class="pixel-btn primary" id="btnResume"><span>继续摸鱼</span><i>RESUME</i></button>
           <button class="pixel-btn" id="btnPauseHelp"><span>操作说明</span><i>HELP</i></button>
+          <button class="pixel-btn" id="btnPauseAchv"><span>摸鱼履历</span><i>RECORD</i></button>
           <button class="pixel-btn danger" id="btnRetryLevel"><span>重开本层</span><i>RETRY</i></button>
           <button class="pixel-btn quiet" id="btnQuitRun"><span>收工回大厅</span><i>SAVE &amp; QUIT</i></button>
         </div>
@@ -308,7 +312,11 @@
           <span class="eyebrow" id="resultFloorTag">1F · 需求沼泽</span>
           <h2 id="resultTitle">这层，清干净了。</h2>
           <p id="resultLine">“需求池已清空。明天还会满的。”</p>
-          <div class="result-stars" id="resultStars">★★★</div>
+          <div class="result-scoreline">
+            <div class="result-stars" id="resultStars">★★★</div>
+            <div class="result-grade-wrap"><span class="grade-label">绩效评级</span><b class="result-grade" id="resultGrade">A</b></div>
+          </div>
+          <div class="result-badges" id="resultBadges"></div>
           <div class="result-grid" id="resultGrid"></div>
           <div class="result-unlock" id="resultUnlock">已解锁 2F · 代码丛林</div>
           <div class="result-actions">
@@ -343,12 +351,29 @@
         <h2 class="victory-title">摸鱼成功<br /><small>而且没被抓住</small></h2>
         <div class="victory-portrait"><canvas id="victoryPortrait" width="320" height="384"></canvas></div>
         <p class="victory-line" id="victoryLine">你把 OKR 吞星者拍在了周报里，<br />并在下班前按下了发送。</p>
+        <div class="result-badges center" id="victoryBadges"></div>
         <div class="victory-stats" id="victoryStats"></div>
         <div class="victory-actions">
           <button class="pixel-btn primary" id="btnVictoryAgain"><span>再摸一次</span><i>NEW RUN</i></button>
           <button class="pixel-btn quiet" id="btnVictoryHome"><span>回到大厅</span><i>HOME</i></button>
         </div>
         <div class="victory-credit">SPECIAL THANKS · 每一个还在工位上的人</div>
+      </div>
+    </div>
+
+    <!-- ===================== ACHIEVEMENTS ===================== -->
+    <div id="overlayAchv" class="overlay achv-overlay is-hidden">
+      <div class="achv-panel pixel-panel">
+        <div class="pause-head">
+          <div>
+            <span class="eyebrow">SLACKING RECORD · 摸鱼履历</span>
+            <h2>摸鱼履历</h2>
+            <p class="coop-sub" id="achvSub">已解锁 0 / 24 · 摸鱼资历尚浅</p>
+          </div>
+          <button class="icon-btn" id="btnAchvClose" aria-label="关闭">×</button>
+        </div>
+        <div class="achv-grid" id="achvGrid"></div>
+        <div class="pause-hint">成就跟着浏览器存档走，换浏览器会丢。</div>
       </div>
     </div>
 

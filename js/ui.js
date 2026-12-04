@@ -835,6 +835,29 @@
       clickSfx();
       game().openSelect();
     });
+    $("btnDaily").addEventListener("click", () => {
+      clickSfx();
+      if (window.MOYU_AUDIO) {
+        window.MOYU_AUDIO.ensure();
+        window.MOYU_AUDIO.music("battle");
+      }
+      hideOverlays();
+      game().startDaily();
+    });
+    $("btnAchv").addEventListener("click", () => {
+      clickSfx();
+      renderAchv();
+      show($("overlayAchv"));
+    });
+    $("btnPauseAchv").addEventListener("click", () => {
+      clickSfx();
+      renderAchv();
+      show($("overlayAchv"));
+    });
+    $("btnAchvClose").addEventListener("click", () => {
+      clickSfx();
+      hide($("overlayAchv"));
+    });
     $("btnCoop").addEventListener("click", () => {
       clickSfx();
       openCoop();
@@ -1073,6 +1096,7 @@
       refreshContinue();
       updateStarCount();
       paintTitleSound();
+      refreshTitleButtons();
     });
 
     document.addEventListener("moyu:select", () => {
@@ -1254,7 +1278,7 @@
     $("introFloor").style.color = f.color;
     $("introName").textContent = f.name;
     $("introSub").textContent = f.intro || f.subtitle;
-    $("introMod").textContent = f.mod + " · " + f.modDesc;
+    $("introMod").textContent = f.mod + " · " + f.modDesc + (f.additionalLabel ? " · 今日：「" + f.additionalLabel + "」" : "");
     $("introMod").style.borderColor = f.color;
     const run = d.run;
     const btn = $("btnIntroSkip");
@@ -1423,6 +1447,17 @@
      升级三选一
      ============================================================ */
 
+  function archBadge(arch) {
+    const def = arch && D.ARCHETYPES ? D.ARCHETYPES[arch] : null;
+    if (!def) return "";
+    return '<span class="arch-badge" style="--arch:' + def.color + '">' + def.short + "</span>";
+  }
+
+  function archLabel(arch) {
+    const def = arch && D.ARCHETYPES ? D.ARCHETYPES[arch] : null;
+    return def ? def.label : "";
+  }
+
   function renderLevelUp(d) {
     $("lvupFrom").textContent = Math.max(1, d.level - 1);
     $("lvupTo").textContent = d.level;
@@ -1438,14 +1473,20 @@
     grid.innerHTML = "";
     d.choices.forEach((c, i) => {
       const btn = document.createElement("button");
-      btn.className = "choice-card";
+      btn.className = "choice-card" + (c.isEvolution ? " is-evolution" : "") + (c.cursed ? " is-cursed" : "");
       btn.style.setProperty("--rarity", c.rarityColor);
       btn.style.setProperty("--i", i);
       const pips = Array.from({ length: c.max }, (_, j) => '<span class="pip ' + (j < c.level ? "on" : "") + '"></span>').join("");
+      const cardTag = c.isEvolution
+        ? '<span class="card-flag evolve">EVOLVE</span>'
+        : c.cursed
+          ? '<span class="card-flag cursed">加班</span>'
+          : "";
+      const archTitle = archLabel(c.archetype);
       btn.innerHTML =
-        '<div class="card-topline"><span class="rarity-tag">' + c.rarityLabel + '</span><span class="card-owner">' + c.ownerLabel + "</span></div>" +
+        '<div class="card-topline"><span class="rarity-tag">' + c.rarityLabel + '</span><span class="card-owner">' + c.ownerLabel + "</span></div>" + cardTag +
         '<div class="card-icon-wrap"><div class="card-icon">' + c.icon + '</div><div class="card-type"><span>' + c.typeLabel + '</span><b>' + (c.owner === "all" ? "全岗位可用" : "岗位专属") + "</b></div></div>" +
-        '<h3 class="card-name">' + c.name + "</h3>" +
+        '<h3 class="card-name">' + c.name + (archBadge(c.archetype) ? '<span class="arch-name" title="' + archTitle + '">' + archBadge(c.archetype) + archTitle + "</span>" : "") + "</h3>" +
         '<p class="card-flavor">' + (c.flavor || "") + "</p>" +
         '<p class="card-effect">' + c.desc + "</p>" +
         '<div class="card-level"><div class="pips">' + pips + '</div><span>Lv.' + (c.level - 1) + " → " + c.level + "</span></div>" +
@@ -1491,12 +1532,13 @@
     } else {
       d.build.forEach((b) => {
         const el = document.createElement("div");
-        el.className = "build-item";
-        el.innerHTML = "<i>" + b.icon + "</i><span>" + b.name + "</span><b>Lv." + b.level + "</b>";
+        el.className = "build-item" + (b.isEvolution ? " is-evolution" : "") + (b.cursed ? " is-cursed" : "");
+        el.innerHTML = "<i>" + b.icon + "</i><span>" + b.name + archBadge(b.archetype) + "</span><b>Lv." + b.level + "</b>";
         list.appendChild(el);
       });
     }
     $("pauseBuildCount").textContent = (d.build ? d.build.reduce((sum, b) => sum + b.level, 0) : 0) + " 级";
+    renderArchetypeStats(d.build || []);
     const run = game().getRunSummary();
     if (run) {
       $("pauseTitle").textContent = run.nickname + " 正在摸鱼";
@@ -1536,12 +1578,52 @@
      结算 / 死亡 / 通关
      ============================================================ */
 
+  /* 暂停页：流派统计与已激活套装 */
+  function renderArchetypeStats(build) {
+    const box = $("pauseArchetypes");
+    if (!box) return;
+    const counts = {};
+    for (const b of build) {
+      if (!b.archetype || !D.ARCHETYPES[b.archetype]) continue;
+      counts[b.archetype] = (counts[b.archetype] || 0) + 1;
+    }
+    let html = "";
+    for (const key in D.ARCHETYPES) {
+      const def = D.ARCHETYPES[key];
+      const n = counts[key] || 0;
+      const tier = n >= 5 ? " · 五件套已激活" : n >= 3 ? " · 三件套已激活" : "";
+      html += '<span class="arch-chip" style="--arch:' + def.color + '"' + (n >= 3 ? ' data-on="1"' : "") + ">" + def.short + " ×" + n + tier + "</span>";
+    }
+    box.innerHTML = html;
+  }
+
+  function gradeColor(g) {
+    return g === "S" ? "#ffd166" : g === "A" ? "#6fc7ff" : g === "B" ? "#f8efd8" : "#8b93a7";
+  }
+
+  function renderBadges(elId, d) {
+    const el = $(elId);
+    if (!el) return;
+    const badges = [];
+    if (d.overtime) badges.push('<span class="run-badge overtime">加班模式</span>');
+    if (d.dailyDate) badges.push('<span class="run-badge daily">每日摸鱼 · ' + d.dailyDate + "</span>");
+    const cursedCards = (d.cards ? Object.keys(d.cards) : []).filter((id) => id && id.indexOf("h_") === 0);
+    if (cursedCards.length) badges.push('<span class="run-badge cursed">加班卡 ×' + cursedCards.length + "</span>");
+    el.innerHTML = badges.join("");
+  }
+
   function renderResult(d) {
     A.paintPortrait($("resultPortrait"), d.charId, "happy");
     $("resultFloorTag").textContent = d.floorCode + " · " + d.floorName;
     $("resultTitle").textContent = ["这层，清干净了。", "需求，已归档。", "暂时，没有 Bug 了。"][d.floor % 3];
     $("resultLine").textContent = d.line || "";
     $("resultStars").textContent = "★".repeat(d.stars) + "☆".repeat(3 - d.stars);
+    const gradeEl = $("resultGrade");
+    if (gradeEl) {
+      gradeEl.textContent = d.grade || "C";
+      gradeEl.style.color = gradeColor(d.grade);
+    }
+    renderBadges("resultBadges", d);
     $("resultGrid").innerHTML = [
       ["用时", fmt(d.time)],
       ["本层击杀", d.kills],
@@ -1575,6 +1657,7 @@
   function renderVictory(d) {
     A.paintPortrait($("victoryPortrait"), d.charId, "happy");
     $("victoryLine").innerHTML = d.line || "";
+    renderBadges("victoryBadges", d);
     $("victoryStats").innerHTML = [
       ["总击杀", d.totalKills],
       ["总用时", fmt(d.totalTime)],
@@ -1603,6 +1686,36 @@
     setTimeout(() => {
       if (el.parentNode) el.parentNode.removeChild(el);
     }, 2850);
+  }
+
+  /* 摸鱼履历弹层 */
+  function renderAchv() {
+    const list = game().getAchvList ? game().getAchvList() : null;
+    if (!list) return;
+    $("achvSub").textContent = "已解锁 " + list.count + " / " + list.total + (list.count >= list.total ? " · 摸鱼资历天花板" : " · 继续摸鱼吧");
+    const grid = $("achvGrid");
+    grid.innerHTML = "";
+    list.items.forEach((a) => {
+      const el = document.createElement("div");
+      el.className = "achv-item" + (a.unlocked ? " unlocked" : "");
+      el.innerHTML = '<div class="achv-icon">' + a.icon + '</div><div class="achv-body"><b>' + a.name + "</b><span>" + a.desc + "</span></div>";
+      grid.appendChild(el);
+    });
+  }
+
+  function refreshTitleButtons() {
+    const p = game().getProfile();
+    const dailyBtn = $("btnDaily");
+    const dailyState = $("dailyState");
+    if (dailyBtn) {
+      const rec = game().dailyBest ? game().dailyBest() : null;
+      if (dailyState) dailyState.textContent = rec ? "今日 " + fmt(rec.bestTime) : "今日未打卡";
+    }
+    const achvTag = $("achvCountTag");
+    if (achvTag) {
+      const list = game().getAchvList ? game().getAchvList() : null;
+      achvTag.textContent = list ? list.count + "/" + list.total : "";
+    }
   }
 
   function fmt(sec) {

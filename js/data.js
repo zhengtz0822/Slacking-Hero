@@ -13,6 +13,38 @@
     legend: { label: "传说", color: "#ffd166", weight: 9 }
   };
 
+  /* 流派套装：拥有同流派的不同卡达到 3/5 张时触发，效果在 computeStatsFor 里并入 mods */
+  const ARCHETYPES = {
+    grind: {
+      label: "卷王流", short: "卷", color: "#ff6b78",
+      set3: "攻速 +10%、暴击 +5%",
+      set5: "弹道 +1、暴击伤害 +25%",
+      mods3: { aspdPct: 0.1, crit: 0.05 },
+      mods5: { projectiles: 1, critMult: 0.25 }
+    },
+    otaku: {
+      label: "苟命流", short: "苟", color: "#48e0c8",
+      set3: "受伤降低 +8%、回血 +0.3/s",
+      set5: "护盾 +15、复活无敌 +2 秒",
+      mods3: { drPct: 0.08, regen: 0.3 },
+      mods5: { shieldHp: 15, reviveInvuln: 2 }
+    },
+    layflat: {
+      label: "摆烂流", short: "躺", color: "#b89cff",
+      set3: "炮台/实习生伤害 +20%、必杀范围 +15%",
+      set5: "炮台上限 +1、实习生名额 +1",
+      mods3: { turretDmgPct: 0.2, ultRadiusPct: 0.15, internDmgPct: 0.2 },
+      mods5: { turretMax: 1, internExtra: 1 }
+    },
+    moyu: {
+      label: "摸鱼流", short: "鱼", color: "#ffd166",
+      set3: "经验 +20%、拾取范围 +25",
+      set5: "升级回血 +5、必杀充能 +30%",
+      mods3: { xpPct: 0.2, pickup: 25 },
+      mods5: { levelHeal: 5, ultChargePct: 0.3 }
+    }
+  };
+
   const CHARS = {
     yi: {
       id: "yi",
@@ -514,7 +546,8 @@
     ultimate: "必杀强化",
     passive: "岗位被动",
     survival: "生存技巧",
-    general: "通用摸鱼"
+    general: "通用摸鱼",
+    evolution: "岗位进化"
   };
 
   /* mods(l) returns the *cumulative* bonus at card level l */
@@ -522,6 +555,7 @@
     /* ---------------- 易公子 ---------------- */
     {
       id: "yi_doc",
+      archetype: "grind",
       owner: "yi",
       name: "手册加厚",
       icon: "册",
@@ -546,6 +580,7 @@
     },
     {
       id: "yi_flow",
+      archetype: "layflat",
       owner: "yi",
       name: "流程蓝图",
       icon: "图",
@@ -558,6 +593,7 @@
     },
     {
       id: "yi_know",
+      archetype: "otaku",
       owner: "yi",
       name: "知识沉淀",
       icon: "知",
@@ -570,6 +606,7 @@
     },
     {
       id: "yi_guo",
+      archetype: "otaku",
       owner: "yi",
       name: "责任到人",
       icon: "责",
@@ -582,6 +619,7 @@
     },
     {
       id: "yi_minutes",
+      archetype: "moyu",
       owner: "yi",
       name: "复盘迭代",
       icon: "复",
@@ -596,6 +634,7 @@
     /* ---------------- 瑞哥儿 ---------------- */
     {
       id: "rui_gold",
+      archetype: "grind",
       owner: "rui",
       name: "需求镀金",
       icon: "金",
@@ -620,6 +659,7 @@
     },
     {
       id: "rui_agile",
+      archetype: "grind",
       owner: "rui",
       name: "敏捷开发",
       icon: "敏",
@@ -632,6 +672,7 @@
     },
     {
       id: "rui_rollback",
+      archetype: "otaku",
       owner: "rui",
       name: "一键回滚",
       icon: "滚",
@@ -644,6 +685,7 @@
     },
     {
       id: "rui_stress",
+      archetype: "grind",
       owner: "rui",
       name: "全链路压测",
       icon: "压",
@@ -656,6 +698,7 @@
     },
     {
       id: "rui_parallel",
+      archetype: "moyu",
       owner: "rui",
       name: "并行开发",
       icon: "并",
@@ -668,6 +711,7 @@
     },
     {
       id: "rui_deploy",
+      archetype: "layflat",
       owner: "rui",
       name: "一键部署",
       icon: "部",
@@ -682,6 +726,7 @@
     /* ---------------- 吉哥 ---------------- */
     {
       id: "ji_line",
+      archetype: "layflat",
       owner: "ji",
       name: "自动化产线",
       icon: "产",
@@ -698,6 +743,7 @@
     },
     {
       id: "ji_minutes",
+      archetype: "layflat",
       owner: "ji",
       name: "会议纪要",
       icon: "纪",
@@ -710,6 +756,7 @@
     },
     {
       id: "ji_coffee",
+      archetype: "grind",
       owner: "ji",
       name: "咖啡因过载",
       icon: "咖",
@@ -722,6 +769,7 @@
     },
     {
       id: "ji_reflect",
+      archetype: "layflat",
       owner: "ji",
       name: ".NET 反射",
       icon: ".N",
@@ -734,6 +782,7 @@
     },
     {
       id: "ji_multitask",
+      archetype: "layflat",
       owner: "ji",
       name: "多线程总管",
       icon: "线",
@@ -749,6 +798,7 @@
     {
       id: "peng_skill",
       owner: "peng",
+      archetype: "grind",
       name: "督办加急",
       icon: "督",
       type: "weapon",
@@ -761,6 +811,7 @@
     {
       id: "peng_mark",
       owner: "peng",
+      archetype: "grind",
       name: "标记复盘",
       icon: "标",
       type: "passive",
@@ -773,6 +824,7 @@
     {
       id: "peng_brother",
       owner: "peng",
+      archetype: "layflat",
       name: "大哥的面子",
       icon: "哥",
       type: "ultimate",
@@ -785,6 +837,7 @@
     {
       id: "peng_guard",
       owner: "peng",
+      archetype: "otaku",
       name: "上面有伞",
       icon: "罩",
       type: "survival",
@@ -797,6 +850,7 @@
     {
       id: "peng_weekly",
       owner: "peng",
+      archetype: "grind",
       name: "每周 SKILL",
       icon: "周",
       type: "weapon",
@@ -811,6 +865,7 @@
     {
       id: "bin_object",
       owner: "bin",
+      archetype: "grind",
       name: "对象工厂",
       icon: "对",
       type: "weapon",
@@ -823,6 +878,7 @@
     {
       id: "bin_bounce",
       owner: "bin",
+      archetype: "layflat",
       name: "多态弹射",
       icon: "弹",
       type: "weapon",
@@ -835,6 +891,7 @@
     {
       id: "bin_taunt",
       owner: "bin",
+      archetype: "layflat",
       name: "来都来了",
       icon: "试",
       type: "ultimate",
@@ -847,6 +904,7 @@
     {
       id: "bin_workout",
       owner: "bin",
+      archetype: "otaku",
       name: "增肌期",
       icon: "肌",
       type: "survival",
@@ -859,6 +917,7 @@
     {
       id: "bin_hotswap",
       owner: "bin",
+      archetype: "grind",
       name: "热部署",
       icon: "热",
       type: "passive",
@@ -873,6 +932,7 @@
     {
       id: "tian_rec",
       owner: "tian",
+      archetype: "grind",
       name: "推荐算法",
       icon: "荐",
       type: "weapon",
@@ -885,6 +945,7 @@
     {
       id: "tian_profile",
       owner: "tian",
+      archetype: "layflat",
       name: "用户画像",
       icon: "像",
       type: "passive",
@@ -897,6 +958,7 @@
     {
       id: "tian_agent",
       owner: "tian",
+      archetype: "layflat",
       name: "智能体矩阵",
       icon: "智",
       type: "ultimate",
@@ -909,6 +971,7 @@
     {
       id: "tian_wife",
       owner: "tian",
+      archetype: "otaku",
       name: "求生欲",
       icon: "生",
       type: "survival",
@@ -921,6 +984,7 @@
     {
       id: "tian_album",
       owner: "tian",
+      archetype: "grind",
       name: "相册管理",
       icon: "册",
       type: "passive",
@@ -935,6 +999,7 @@
     {
       id: "jie_chain",
       owner: "jie",
+      archetype: "grind",
       name: "需求一条龙",
       icon: "龙",
       type: "weapon",
@@ -947,6 +1012,7 @@
     {
       id: "jie_deliver",
       owner: "jie",
+      archetype: "layflat",
       name: "准时交付",
       icon: "交",
       type: "passive",
@@ -959,6 +1025,7 @@
     {
       id: "jie_space",
       owner: "jie",
+      archetype: "layflat",
       name: "社交距离",
       icon: "距",
       type: "ultimate",
@@ -971,6 +1038,7 @@
     {
       id: "jie_three",
       owner: "jie",
+      archetype: "otaku",
       name: "三宝爸",
       icon: "宝",
       type: "survival",
@@ -983,6 +1051,7 @@
     {
       id: "jie_family",
       owner: "jie",
+      archetype: "otaku",
       name: "家庭的力量",
       icon: "家",
       type: "passive",
@@ -997,6 +1066,7 @@
     {
       id: "lai_strip",
       owner: "lai",
+      archetype: "grind",
       name: "辣条加量",
       icon: "辣",
       type: "weapon",
@@ -1009,6 +1079,7 @@
     {
       id: "lai_burn",
       owner: "lai",
+      archetype: "grind",
       name: "上火",
       icon: "火",
       type: "passive",
@@ -1021,6 +1092,7 @@
     {
       id: "lai_night",
       owner: "lai",
+      archetype: "layflat",
       name: "通宵割接",
       icon: "夜",
       type: "ultimate",
@@ -1033,6 +1105,7 @@
     {
       id: "lai_liver",
       owner: "lai",
+      archetype: "otaku",
       name: "护肝片",
       icon: "护",
       type: "survival",
@@ -1045,6 +1118,7 @@
     {
       id: "lai_overtime",
       owner: "lai",
+      archetype: "moyu",
       name: "加班费",
       icon: "费",
       type: "passive",
@@ -1058,6 +1132,7 @@
     /* ---------------- 通用 ---------------- */
     {
       id: "g_keyboard",
+      archetype: "grind",
       owner: "all",
       name: "键盘侠",
       icon: "键",
@@ -1070,6 +1145,7 @@
     },
     {
       id: "g_toilet",
+      archetype: "otaku",
       owner: "all",
       name: "带薪如厕",
       icon: "冲",
@@ -1082,6 +1158,7 @@
     },
     {
       id: "g_armor",
+      archetype: "otaku",
       owner: "all",
       name: "摸鱼护甲",
       icon: "甲",
@@ -1094,6 +1171,7 @@
     },
     {
       id: "g_coffee",
+      archetype: "otaku",
       owner: "all",
       name: "咖啡续命",
       icon: "啡",
@@ -1106,6 +1184,7 @@
     },
     {
       id: "g_seen",
+      archetype: "layflat",
       owner: "all",
       name: "已读不回",
       icon: "已",
@@ -1118,6 +1197,7 @@
     },
     {
       id: "g_bigger",
+      archetype: "layflat",
       owner: "all",
       name: "格局打开",
       icon: "格",
@@ -1130,6 +1210,7 @@
     },
     {
       id: "g_crit",
+      archetype: "grind",
       owner: "all",
       name: "暴击学",
       icon: "暴",
@@ -1142,6 +1223,7 @@
     },
     {
       id: "g_pick",
+      archetype: "moyu",
       owner: "all",
       name: "顺手牵羊",
       icon: "顺",
@@ -1154,6 +1236,7 @@
     },
     {
       id: "g_calm",
+      archetype: "otaku",
       owner: "all",
       name: "情绪稳定",
       icon: "稳",
@@ -1166,6 +1249,7 @@
     },
     {
       id: "g_arbitration",
+      archetype: "otaku",
       owner: "all",
       name: "劳动仲裁",
       icon: "仲",
@@ -1178,6 +1262,7 @@
     },
     {
       id: "g_xp",
+      archetype: "moyu",
       owner: "all",
       name: "摸鱼心得",
       icon: "鱼",
@@ -1190,6 +1275,7 @@
     },
     {
       id: "g_luck",
+      archetype: "otaku",
       owner: "all",
       name: "锦鲤附体",
       icon: "鲤",
@@ -1202,6 +1288,7 @@
     },
     {
       id: "g_intern",
+      archetype: "layflat",
       owner: "all",
       name: "实习生",
       icon: "实",
@@ -1214,6 +1301,7 @@
     },
     {
       id: "g_politics",
+      archetype: "grind",
       owner: "all",
       name: "办公室政治",
       icon: "政",
@@ -1226,6 +1314,7 @@
     },
     {
       id: "g_shield",
+      archetype: "otaku",
       owner: "all",
       name: "背锅侠",
       icon: "锅",
@@ -1238,6 +1327,7 @@
     },
     {
       id: "g_meteor",
+      archetype: "layflat",
       owner: "all",
       name: "空降领导",
       icon: "空",
@@ -1250,6 +1340,7 @@
     },
     {
       id: "g_comp",
+      archetype: "otaku",
       owner: "all",
       name: "精神损失费",
       icon: "费",
@@ -1262,6 +1353,7 @@
     },
     {
       id: "g_pua",
+      archetype: "moyu",
       owner: "all",
       name: "反向 PUA",
       icon: "反",
@@ -1274,6 +1366,7 @@
     },
     {
       id: "g_paid",
+      archetype: "moyu",
       owner: "all",
       name: "带薪摸鱼",
       icon: "薪",
@@ -1286,6 +1379,7 @@
     },
     {
       id: "g_efficiency",
+      archetype: "grind",
       owner: "all",
       name: "降本增效",
       icon: "效",
@@ -1298,6 +1392,7 @@
     },
     {
       id: "g_review",
+      archetype: "grind",
       owner: "all",
       name: "需求评审",
       icon: "评",
@@ -1310,6 +1405,7 @@
     },
     {
       id: "g_up",
+      archetype: "grind",
       owner: "all",
       name: "向上管理",
       icon: "上",
@@ -1319,6 +1415,78 @@
       flavor: "把老板管理好，比把代码写好重要。",
       desc: "伤害 <b>+8%</b>，受到伤害 <b>-3%</b>。",
       mods: (l) => ({ dmgPct: 0.08 * l, drPct: 0.03 * l })
+    },
+
+    /* ---------------- 诅咒卡 · 加班系列（6 级后才出现） ---------------- */
+    {
+      id: "h_overtime",
+      owner: "all",
+      archetype: "grind",
+      name: "自愿加班",
+      icon: "加",
+      type: "general",
+      rarity: "epic",
+      cursed: true,
+      max: 2,
+      flavor: "不是我想加班，是活想跟我处对象。",
+      desc: "全部伤害 <b>+45%</b>；每秒流失 <b>1.5 点生命</b>（不会致死）。",
+      mods: (l) => ({ dmgPct: 0.45 * l, hpDrain: 1.5 * l })
+    },
+    {
+      id: "h_scape",
+      owner: "all",
+      archetype: "otaku",
+      name: "背锅协议",
+      icon: "锅",
+      type: "general",
+      rarity: "epic",
+      cursed: true,
+      max: 2,
+      flavor: "锅我照背，但赔偿必须翻倍。",
+      desc: "受到伤害 <b>+20%</b>；每击杀回复 <b>+0.35 点生命</b>。",
+      mods: (l) => ({ drPct: -0.2 * l, healOnKill: 0.35 * l })
+    },
+    {
+      id: "h_report",
+      owner: "all",
+      archetype: "moyu",
+      name: "周报地狱",
+      icon: "报",
+      type: "general",
+      rarity: "epic",
+      cursed: true,
+      max: 2,
+      flavor: "一杀一个周报，写到天亮。",
+      desc: "经验获取 <b>+60%</b>；移动速度 <b>-10%</b>。",
+      mods: (l) => ({ xpPct: 0.6 * l, movePct: -0.1 * l })
+    },
+    {
+      id: "h_resign",
+      owner: "all",
+      archetype: "grind",
+      name: "裸辞冲动",
+      icon: "辞",
+      type: "general",
+      rarity: "epic",
+      cursed: true,
+      max: 2,
+      flavor: "“我不干了。”——这句话每天都在工位上回荡。",
+      desc: "暴击率 <b>+15%</b>，暴击伤害 <b>+50%</b>；最大生命 <b>-20</b>。",
+      mods: (l) => ({ crit: 0.15 * l, critMult: 0.5 * l, maxHp: -20 * l })
+    },
+    {
+      id: "h_involution",
+      owner: "all",
+      archetype: "otaku",
+      name: "内卷之王",
+      icon: "卷",
+      type: "general",
+      rarity: "epic",
+      cursed: true,
+      max: 2,
+      flavor: "卷不挑时间，蹲坑的时候也能卷。",
+      desc: "攻击速度 <b>+30%</b>；每秒回血 <b>-0.5</b>，拾取范围 <b>-30</b>。",
+      mods: (l) => ({ aspdPct: 0.3 * l, regen: -0.5 * l, pickup: -30 * l })
     }
   ];
 
@@ -1334,6 +1502,115 @@
     desc: "全部伤害 <b>+5%</b>，最大生命 <b>+5</b>，经验 <b>+3%</b>。",
     mods: (l) => ({ dmgPct: 0.05 * l, maxHp: 5 * l, xpPct: 0.03 * l })
   };
+
+  /* 岗位进化：基础卡满级 + 拥有配件卡后，下一次三选一保底出现 */
+  const EVOLUTIONS = [
+    {
+      id: "e_kbninja",
+      owner: "all",
+      archetype: "grind",
+      name: "键盘刺客",
+      icon: "刺",
+      type: "evolution",
+      rarity: "legend",
+      max: 1,
+      base: "g_keyboard",
+      req: "g_crit",
+      flavor: "键盘是刀，暴击是要害。",
+      desc: "暴击率 <b>+10%</b>，暴击伤害 <b>+40%</b>；暴击必定触发代码爆炸。",
+      mods: () => ({ crit: 0.1, critMult: 0.4, critExplode: 1 })
+    },
+    {
+      id: "e_icecoffee",
+      owner: "all",
+      archetype: "otaku",
+      name: "冰美式护体",
+      icon: "冰",
+      type: "evolution",
+      rarity: "legend",
+      max: 1,
+      base: "g_coffee",
+      req: "g_calm",
+      flavor: "这杯下去，情绪比命还稳。",
+      desc: "每秒回复 <b>+0.8</b> 生命，受伤降低 <b>+10%</b>，最大生命 <b>+30</b>。",
+      mods: () => ({ regen: 0.8, drPct: 0.1, maxHp: 30 })
+    },
+    {
+      id: "e_aitech",
+      owner: "all",
+      archetype: "layflat",
+      name: "AI 实习生军团",
+      icon: "军",
+      type: "evolution",
+      rarity: "legend",
+      max: 1,
+      base: "g_intern",
+      req: "g_bigger",
+      flavor: "实习生不用下班，因为他们根本没上过班。",
+      desc: "实习生名额 <b>+1</b>，召唤物伤害 <b>+50%</b>。",
+      mods: () => ({ internExtra: 1, internDmgPct: 0.5 })
+    },
+    {
+      id: "e_paidgod",
+      owner: "all",
+      archetype: "moyu",
+      name: "带薪神仙",
+      icon: "仙",
+      type: "evolution",
+      rarity: "legend",
+      max: 1,
+      base: "g_toilet",
+      req: "g_paid",
+      flavor: "冲进去的是带薪，冲出来的是神仙。",
+      desc: "冲刺冷却 <b>-35%</b>；冲刺撞人造成 <b>18 点伤害</b>。",
+      mods: () => ({ dashCdPct: 0.35, dashDmg: 18 })
+    },
+    {
+      id: "e_answer",
+      owner: "yi",
+      archetype: "grind",
+      name: "标准答案",
+      icon: "答",
+      type: "evolution",
+      rarity: "legend",
+      max: 1,
+      base: "yi_doc",
+      req: "g_seen",
+      flavor: "手册的每一页，都替你想好了怎么打。",
+      desc: "流程手册穿透 <b>+4</b>，伤害 <b>+30%</b>，弹道 <b>+1</b>。",
+      mods: () => ({ pierce: 4, dmgPct: 0.3, projectiles: 1 })
+    },
+    {
+      id: "e_cicd",
+      owner: "rui",
+      archetype: "layflat",
+      name: "CI/CD 全自动",
+      icon: "自",
+      type: "evolution",
+      rarity: "legend",
+      max: 1,
+      base: "rui_agile",
+      req: "rui_deploy",
+      flavor: "从 commit 到生产，全程无人工干预。",
+      desc: "攻击速度 <b>+25%</b>，移动速度 <b>+30%</b>；一键上线期间无敌。",
+      mods: () => ({ aspdPct: 0.25, movePct: 0.3, ultInvuln: 1 })
+    },
+    {
+      id: "e_reflfac",
+      owner: "ji",
+      archetype: "layflat",
+      name: "反射工厂",
+      icon: "厂",
+      type: "evolution",
+      rarity: "legend",
+      max: 1,
+      base: "ji_line",
+      req: "ji_reflect",
+      flavor: "运行时动态部署，连炮台都泛型了。",
+      desc: "炮台上限 <b>+2</b>，弹射 <b>+2</b>，炮台伤害 <b>+35%</b>。",
+      mods: () => ({ turretMax: 2, turretBounce: 2, turretDmgPct: 0.35 })
+    }
+  ];
 
   const ENEMY_TYPES = {
     bug: {
@@ -1876,15 +2153,61 @@
     "据说那天之后，<br />公司的打印机再也没卡过纸。"
   ];
 
+  /* 摸鱼履历：成就系统，存储在 profile.achievements = { id: 时间戳 } */
+  const ACHIEVEMENTS = [
+    { id: "a_first_floor", icon: "初", name: "初次摸鱼", desc: "第一次清完任意一层" },
+    { id: "a_all_clear", icon: "通", name: "准时下班", desc: "单局清完全部十层楼" },
+    { id: "a_star3_any", icon: "星", name: "三星摸鱼人", desc: "任意一层拿到 3 星评价" },
+    { id: "a_star3_all", icon: "皇", name: "满星认证", desc: "十层全部拿到 3 星评价" },
+    { id: "a_lv24", icon: "业", name: "摸鱼大学毕业", desc: "单局达到 24 级" },
+    { id: "a_kill5000", icon: "千", name: "指标粉碎机", desc: "单局累计击杀达到 5000" },
+    { id: "a_kill50k", icon: "万", name: "办公室传说", desc: "累计击杀达到 50000" },
+    { id: "a_die10", icon: "裁", name: "被优化专业户", desc: "累计被优化 10 次" },
+    { id: "a_combo100", icon: "连", name: "手速惊人", desc: "连杀数达到 100" },
+    { id: "a_legend", icon: "传", name: "天选打工人", desc: "抽到一张传说卡" },
+    { id: "a_evo_first", icon: "进", name: "进化开始", desc: "获得第一张进化卡" },
+    { id: "a_evo_three", icon: "化", name: "进化大师", desc: "单局获得 3 张进化卡" },
+    { id: "a_set_first", icon: "套", name: "套装初体验", desc: "首次激活流派套装效果" },
+    { id: "a_set_five", icon: "满", name: "五件套大佬", desc: "激活任意流派的 5 件套效果" },
+    { id: "a_curse_first", icon: "咒", name: "自愿加班", desc: "获得第一张诅咒卡" },
+    { id: "a_curse_three", icon: "魔", name: "卷不动了", desc: "拥有 3 张不同诅咒卡并清层" },
+    { id: "a_grade_s", icon: "S", name: "老板发红包", desc: "首次拿到 S 级绩效评级" },
+    { id: "a_grade_all_s", icon: "奖", name: "绩效天花板", desc: "十层全部拿到 S 级评级" },
+    { id: "a_otu_clear", icon: "夜", name: "加班勇士", desc: "加班模式通关全部十层" },
+    { id: "a_otu_3star", icon: "月", name: "卷王之王", desc: "加班模式全部楼层拿到 3 星" },
+    { id: "a_daily_first", icon: "日", name: "每日打卡", desc: "首次完成每日摸鱼挑战" },
+    { id: "a_speed_clear", icon: "闪", name: "闪电下班", desc: "16 分钟内通关全部十层" },
+    { id: "a_hp1", icon: "命", name: "幸存者", desc: "清层时生命低于 5%" },
+    { id: "a_coop_clear", icon: "组", name: "完美同事", desc: "在联机合作中通关全部十层" }
+  ];
+
+  /* 每日挑战楼层修饰词：按日期种子从池中抽取，叠加在楼层倍率上 */
+  const DAILY_MODS = [
+    { id: "dm_flood", name: "需求暴增", desc: "怪物数量 +20%，经验 +25%", spawnMul: 1.2, xpPct: 0.25 },
+    { id: "dm_cold", name: "服务器降温", desc: "怪物移速 -10%，血量 +20%", speedMul: 0.9, hpMul: 1.2 },
+    { id: "dm_print", name: "打印机狂欢", desc: "打印机怪 ×1.5，怪物血量 +10%", rangedMul: 1.5, hpMul: 1.1 },
+    { id: "dm_boom", name: "自爆测试周", desc: "自爆虫 ×2，怪物伤害 +10%", exploderMul: 2, dmgMul: 1.1 },
+    { id: "dm_meeting", name: "全员大会", desc: "本层出现会议邀请轰炸", hazard: "meeting" },
+    { id: "dm_overtime", name: "强制加班", desc: "怪物血量移速 +15%，经验 +40%", hpMul: 1.15, speedMul: 1.15, xpPct: 0.4 },
+    { id: "dm_bonus", name: "发年终奖了", desc: "经验 +50%，怪物伤害 -10%", xpPct: 0.5, dmgMul: 0.9 },
+    { id: "dm_agile", name: "两周一个迭代", desc: "怪物移速 +25%，经验 +30%", speedMul: 1.25, xpPct: 0.3 },
+    { id: "dm_review", name: "代码评审日", desc: "怪物伤害 +20%，经验 +35%", dmgMul: 1.2, xpPct: 0.35 },
+    { id: "dm_sprint", name: "版本封网前", desc: "怪物血量 +25%，移速 +10%，经验 +30%", hpMul: 1.25, speedMul: 1.1, xpPct: 0.3 }
+  ];
+
   window.MOYU_DATA = {
     RARITY,
+    ARCHETYPES,
     CHARS,
     CARDS,
+    EVOLUTIONS,
     FALLBACK_CARD,
     CARD_OWNER,
     CARD_TYPE,
     FLOORS,
     ENEMY_TYPES,
+    ACHIEVEMENTS,
+    DAILY_MODS,
     NICKNAMES,
     RANDOM_NICKS,
     DEATH_QUOTES,

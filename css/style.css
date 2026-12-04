@@ -4022,3 +4022,251 @@ body.touch-device {
 @media (orientation: portrait) and (max-width: 600px) {
   .rotate-hint { display: block; }
 }
+
+/* ============================================================
+   流派套装 / 进化 / 诅咒 / 评级 / 履历
+   ============================================================ */
+
+.arch-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  margin-left: 6px;
+  background: color-mix(in srgb, var(--arch, #ffd166) 28%, transparent);
+  color: var(--arch, var(--gold));
+  border: 1px solid var(--arch, var(--gold));
+  font-size: 11px;
+  vertical-align: 2px;
+  box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.4);
+}
+
+.arch-name {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 8px;
+  font-size: 11px;
+  color: var(--muted);
+  vertical-align: 2px;
+}
+
+.card-flag {
+  position: absolute;
+  top: -4px;
+  right: 10px;
+  padding: 2px 8px;
+  font-size: 10px;
+  letter-spacing: 1px;
+  color: var(--ink);
+  background: var(--gold);
+  box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.5);
+  z-index: 2;
+}
+
+.card-flag.cursed {
+  background: #c86bff;
+  color: #1c0a2e;
+}
+
+.choice-card.is-evolution {
+  --rarity: var(--gold);
+  box-shadow: 5px 5px 0 rgba(255, 209, 102, 0.28), 0 0 22px rgba(255, 209, 102, 0.16);
+}
+
+.choice-card.is-cursed {
+  --rarity: #c86bff;
+  box-shadow: 5px 5px 0 rgba(200, 107, 255, 0.25), 0 0 22px rgba(200, 107, 255, 0.14);
+}
+
+.choice-card.is-cursed .card-effect,
+.choice-card.is-cursed .card-flavor {
+  color: #d9bff5;
+}
+
+.build-item.is-evolution {
+  border-color: var(--gold);
+}
+
+.build-item.is-cursed {
+  border-color: #c86bff;
+}
+
+.build-item.is-cursed span {
+  color: #d9bff5;
+}
+
+.pause-archetypes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.arch-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 8px;
+  font-size: 10px;
+  color: var(--muted);
+  border: 1px solid #343c5b;
+  background: rgba(0, 0, 0, 0.25);
+}
+
+.arch-chip[data-on="1"] {
+  color: var(--arch, var(--gold));
+  border-color: var(--arch, var(--gold));
+  box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.45);
+}
+
+.result-scoreline {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 2px 0 6px;
+}
+
+.result-grade-wrap {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.grade-label {
+  font-size: 10px;
+  color: var(--muted);
+  letter-spacing: 2px;
+}
+
+.result-grade {
+  font-size: 44px;
+  line-height: 1;
+  text-shadow: 4px 4px 0 rgba(0, 0, 0, 0.55);
+}
+
+.result-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 2px 0 8px;
+}
+
+.result-badges.center {
+  justify-content: center;
+}
+
+.result-badges:empty {
+  display: none;
+}
+
+.run-badge {
+  display: inline-flex;
+  padding: 3px 9px;
+  font-size: 10px;
+  letter-spacing: 1px;
+  color: var(--ink);
+  box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.45);
+}
+
+.run-badge.overtime {
+  background: #ff9868;
+}
+
+.run-badge.daily {
+  background: var(--teal);
+}
+
+.run-badge.cursed {
+  background: #c86bff;
+}
+
+.pixel-btn.daily {
+  --btn-accent: var(--teal);
+}
+
+.pixel-btn.daily b {
+  color: var(--teal);
+}
+
+.achv-overlay {
+  z-index: 70;
+}
+
+.achv-panel {
+  width: min(680px, 92vw);
+  max-height: 84vh;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 18px 20px;
+}
+
+.achv-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 8px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.achv-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 10px;
+  border: 1px solid #2a3049;
+  background: rgba(0, 0, 0, 0.28);
+  opacity: 0.52;
+  filter: grayscale(0.7);
+}
+
+.achv-item.unlocked {
+  opacity: 1;
+  filter: none;
+  border-color: var(--gold);
+  box-shadow: 3px 3px 0 rgba(255, 209, 102, 0.18);
+}
+
+.achv-icon {
+  flex: 0 0 auto;
+  width: 34px;
+  height: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 17px;
+  color: var(--ink);
+  background: var(--muted-2);
+}
+
+.achv-item.unlocked .achv-icon {
+  background: var(--gold);
+  box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.45);
+}
+
+.achv-body {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.achv-body b {
+  font-weight: 400;
+  font-size: 13px;
+}
+
+.achv-item.unlocked .achv-body b {
+  color: var(--gold);
+}
+
+.achv-body span {
+  font-size: 10px;
+  color: var(--muted);
+}
+
+@media (max-height: 760px) and (min-width: 721px) {
+  .achv-panel { padding: 12px 16px; }
+  .result-grade { font-size: 34px; }
+}
