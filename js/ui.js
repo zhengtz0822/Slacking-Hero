@@ -87,6 +87,12 @@
       "<b>画像</b>同一目标叠满 3 层触发精准推送，怪越密炸得越值。",
       "<b>必杀</b>智能体矩阵会持续发射推荐光束，怪多时按 E 接管。",
       "<b>觉醒</b>Lv.24「老婆查岗」：每 15 秒清敌弹、击退怪物并回血。"
+    ],
+    jie: [
+      "<b>优先</b>「需求一条龙」「准时交付」，让上线交付更频繁、更痛。",
+      "<b>节奏</b>每第 3 次普攻会变成「上线交付」，穿透并爆炸。",
+      "<b>必杀</b>「杰哥不要」把怪推远、清弹并减伤，被围住时按 E。",
+      "<b>觉醒</b>Lv.24「三宝加持」：家庭护盾更强，三宝是加成。"
     ]
   };
 
@@ -120,6 +126,11 @@
       ["自称阅女无数，相册一打开全是 AI 生成的。", "—— 大数据组"],
       ["老婆一打电话，他能在三秒内清空浏览记录。", "—— 同桌"],
       ["模型训练得一般，求生欲训练得不错。", "—— 领导"]
+    ],
+    jie: [
+      ["需求、代码、测试、上线，一个人全包。", "—— 前同事"],
+      ["最近家里三宝报到，恭喜杰哥。", "—— 全体同事"],
+      ["被围住时会喊“杰哥不要”，然后真的把怪推开了。", "—— 智能体组"]
     ]
   };
 
@@ -676,7 +687,7 @@
     });
     const file = $("operatorFile");
     file.style.setProperty("--char", ch.color);
-    file.style.setProperty("--watermark", JSON.stringify({ yi: "流", rui: "全", ji: "管", peng: "总", bin: "彬", tian: "翼" }[id] || "摸"));
+    file.style.setProperty("--watermark", JSON.stringify({ yi: "流", rui: "全", ji: "管", peng: "总", bin: "彬", tian: "翼", jie: "杰" }[id] || "摸"));
     $("fileRole").textContent = ch.role;
     $("fileName").textContent = ch.name;
     $("fileQuote").textContent = ch.quote;

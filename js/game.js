@@ -450,7 +450,8 @@
       critExplode: 0, resetChance: 0, minuteDrop: 0, ultAspdPct: 0,
       paperSplitChance: 0, noteSplitChance: 0,
       markDuration: 0, markBonus: 0, bounce: 0,
-      profilePower: 0, profileRadiusPct: 0, agentCount: 0
+      profilePower: 0, profileRadiusPct: 0, agentCount: 0,
+      deliverPower: 0, deliverRadiusPct: 0
     };
     for (const id in G.run.cards) {
       const card = getCard(id);
@@ -523,6 +524,8 @@
       profilePower: 1 + m.profilePower,
       profileRadius: 70 * (1 + m.profileRadiusPct),
       agentCount: Math.round(m.agentCount),
+      deliverPower: 1 + m.deliverPower,
+      deliverRadius: 80 * (1 + m.deliverRadiusPct),
       awake,
       volleySpecial: 0
     };
@@ -552,7 +555,8 @@
       p.shieldMax = s.shieldHp;
       if (s.shieldHp > oldShieldMax) p.shield = (p.shield || 0) + (s.shieldHp - oldShieldMax);
       if (p.shieldTimer == null) p.shieldTimer = 12;
-    } else {
+    } else if (p.charId !== "jie") {
+      // 杰哥的家庭护盾不依赖护盾卡，升级重算时保留
       p.shieldMax = 0;
       p.shield = 0;
     }
@@ -587,6 +591,8 @@
       dashCd: 0,
       dashTimer: 0,
       wifeTimer: 15,
+      familyTimer: 15,
+      chainStep: 0,
       invuln: 1.5,
       flash: 0,
       shield: 0,
@@ -822,6 +828,8 @@
       pl.shield = 0;
       pl.ult = null;
       pl.wifeTimer = 15;
+      pl.familyTimer = 15;
+      pl.chainStep = 0;
       pl.ultCharge = clamp(pl.ultCharge, 20, 100);
       pl.flash = 0;
       pl.facing = 1;
@@ -1154,6 +1162,14 @@
         spawnBurst(p.x, p.y - 20, "#6fa8ff", 8, 90, 3);
       }
     }
+    // 杰哥：三宝爸的家庭护盾
+    if (G.run.charId === "jie") {
+      p.familyTimer = (p.familyTimer == null ? 15 : p.familyTimer) - dt;
+      if (p.familyTimer <= 0) {
+        p.familyTimer = s.awake ? 10 : 15;
+        familyBlessing(p, s);
+      }
+    }
     // 天翼觉醒：老婆查岗
     if (s.awake && G.run.charId === "tian") {
       p.wifeTimer = (p.wifeTimer == null ? 15 : p.wifeTimer) - dt;
@@ -1209,6 +1225,16 @@
     }
 
     // contact heal on kills is handled in killEnemy
+  }
+
+  function familyBlessing(p, s) {
+    const shield = s.awake ? 35 : 20;
+    p.shield = (p.shield || 0) + shield;
+    p.shieldMax = Math.max(p.shieldMax || 0, p.shield);
+    p.hp = Math.min(p.maxHp, p.hp + p.maxHp * (s.awake ? 0.03 : 0.02));
+    G.effects.push({ type: "ultRing", x: p.x, y: p.y, life: 0.55, max: 0.55, color: "#57e3a5", r: 80 });
+    addDamageText(p.x, p.y - 34, "三宝加持 +" + shield, "#57e3a5", 1);
+    if (window.MOYU_AUDIO) window.MOYU_AUDIO.sfx("coffee");
   }
 
   function wifeCheck(p) {
@@ -1381,6 +1407,28 @@
         });
       }
       p.attackTimer = s.attackInterval;
+    } else if (G.run.charId === "jie") {
+      // 杰哥：需求/代码一条龙，每第 3 次上线交付
+      p.chainStep = ((p.chainStep || 0) + 1) % 3;
+      if (p.chainStep === 0) {
+        spawnPlayerProjectile("deliver", baseAng, s.damage * 2.2, {
+          pierce: 3 + s.pierce,
+          speed: 620 * s.projSpeed,
+          size: s.projSize * 1.35,
+          color: "#ffcf5c"
+        });
+      } else {
+        for (let i = 0; i < n; i++) {
+          const off = n === 1 ? 0 : (i - (n - 1) / 2) * spread;
+          spawnPlayerProjectile("req", baseAng + off, s.damage, {
+            pierce: s.pierce,
+            speed: 720 * s.projSpeed,
+            size: s.projSize,
+            color: i % 2 ? "#57e3a5" : "#ffcf5c"
+          });
+        }
+      }
+      p.attackTimer = s.attackInterval;
     } else {
       // 易公子：流程手册
       spawnPlayerProjectile("paper", baseAng, s.damage, {
@@ -1400,7 +1448,8 @@
         G.run.charId === "rui" ? "note" :
         G.run.charId === "peng" ? "skill" :
         G.run.charId === "bin" ? "object" :
-        G.run.charId === "tian" ? "rec" : "paper"
+        G.run.charId === "tian" ? "rec" :
+        G.run.charId === "jie" ? "deliver" : "paper"
       );
     }
   }
@@ -1444,6 +1493,7 @@
       gen: 0,
       markDuration: o.markDuration || 0,
       markBonus: o.markBonus || 0,
+      deliverExploded: false,
       life: 1.9,
       angle,
       spin: kind === "paper" ? rand(-5, 5) : rand(-9, 9),
@@ -1526,6 +1576,20 @@
     G.effects.push({ type: "smallBoom", x: e.x, y: e.y, life: 0.35, max: 0.35, color: "#b388ff", r: r });
     G.effects.push({ type: "ultRing", x: e.x, y: e.y, life: 0.3, max: 0.3, color: "#7ee0d5", r: r * 0.8 });
     addDamageText(e.x, e.y - e.r - 20, "精准推送", "#b388ff", 1.1);
+  }
+
+  /* 杰哥：上线交付爆炸 */
+  function deliveryBurst(e) {
+    const s = G.player.stats;
+    const r = s.deliverRadius * (s.area || 1);
+    for (const b of G.enemies) {
+      if (!b.dead && dist(b.x, b.y, e.x, e.y) < r + b.r) {
+        hurtEnemy(b, 58 * s.deliverPower, { color: "#ffcf5c" });
+      }
+    }
+    G.effects.push({ type: "smallBoom", x: e.x, y: e.y, life: 0.4, max: 0.4, color: "#ffcf5c", r: r });
+    G.effects.push({ type: "ultRing", x: e.x, y: e.y, life: 0.35, max: 0.35, color: "#57e3a5", r: r * 0.85 });
+    addDamageText(e.x, e.y - e.r - 20, "上线交付", "#ffcf5c", 1.1);
   }
 
   function schedule(t, fn) {
@@ -1752,7 +1816,7 @@
         y: p.y
       };
       toast("来，试一下 · 胸肌嘲讽", "gold");
-    } else {
+    } else if (G.run.charId === "tian") {
       p.ult = {
         type: "tian",
         t: 0,
@@ -1766,6 +1830,20 @@
         done: false
       };
       toast("智能体矩阵 · 多智能体接管", "gold");
+    } else {
+      p.ult = {
+        type: "jie",
+        t: 0,
+        dur: 5 + s.ultDuration,
+        radius: 230 * s.area * s.ultRadius,
+        tick: 0,
+        power: s.ultPower,
+        guard: s.awake ? 0.55 : 0.6,
+        done: false,
+        x: p.x,
+        y: p.y
+      };
+      toast("杰哥不要 · 保持社交距离", "gold");
     }
     spawnBurst(p.x, p.y - 10, "#ffd166", 26, 220, 5);
     G.effects.push({ type: "ultRing", x: p.x, y: p.y, life: 0.7, max: 0.7, color: "#ffd166", r: 20 });
@@ -2039,6 +2117,52 @@
         }
         G.effects.push({ type: "ultRing", x: u.x, y: u.y, life: 0.9, max: 0.9, color: "#b388ff", r: rr });
         spawnBurst(u.x, u.y, "#b388ff", 36, 300, 5);
+        G.cam.shake = 12;
+        p.ult = null;
+        if (window.MOYU_AUDIO) window.MOYU_AUDIO.sfx("ultEnd");
+      }
+    } else if (u.type === "jie") {
+      u.x = lerp(u.x, p.x, clamp(dt * 7, 0, 1));
+      u.y = lerp(u.y, p.y, clamp(dt * 7, 0, 1));
+      for (const e of G.enemies) {
+        if (e.dead) continue;
+        const d = dist(e.x, e.y, u.x, u.y);
+        if (d < u.radius) {
+          const dd = d || 1;
+          e.x = clamp(e.x + ((e.x - u.x) / dd) * 240 * dt, 50, A.WORLD.w - 50);
+          e.y = clamp(e.y + ((e.y - u.y) / dd) * 240 * dt, 50, A.WORLD.h - 50);
+          e.slow = Math.max(e.slow || 0, 0.5);
+        }
+      }
+      u.tick -= dt;
+      if (u.tick <= 0) {
+        u.tick = 0.35;
+        // 清掉结界内的敌弹
+        for (let i = G.enemyBullets.length - 1; i >= 0; i--) {
+          const b = G.enemyBullets[i];
+          if (dist(b.x, b.y, u.x, u.y) < u.radius) G.enemyBullets.splice(i, 1);
+        }
+        for (const e of G.enemies) {
+          if (!e.dead && dist(e.x, e.y, u.x, u.y) < u.radius * 0.92) {
+            hurtEnemy(e, 7 * u.power, { color: "#57e3a5", silent: true });
+          }
+        }
+      }
+      if (u.t >= u.dur && !u.done) {
+        u.done = true;
+        const rr = u.radius * 1.3;
+        for (const e of G.enemies) {
+          if (!e.dead && dist(e.x, e.y, u.x, u.y) < rr) {
+            hurtEnemy(e, 150 * u.power, { color: "#ffcf5c" });
+            const kd = dist(e.x, e.y, u.x, u.y) || 1;
+            e.x = clamp(e.x + ((e.x - u.x) / kd) * 70, 50, A.WORLD.w - 50);
+            e.y = clamp(e.y + ((e.y - u.y) / kd) * 70, 50, A.WORLD.h - 50);
+            e.slow = Math.max(e.slow || 0, 0.6);
+          }
+        }
+        G.effects.push({ type: "ultRing", x: u.x, y: u.y, life: 0.9, max: 0.9, color: "#57e3a5", r: rr });
+        spawnBurst(u.x, u.y, "#57e3a5", 36, 300, 5);
+        p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.1);
         G.cam.shake = 12;
         p.ult = null;
         if (window.MOYU_AUDIO) window.MOYU_AUDIO.sfx("ultEnd");
@@ -2473,6 +2597,10 @@
               profileBurst(e);
             }
           }
+          if (pr.kind === "deliver" && !pr.deliverExploded) {
+            pr.deliverExploded = true;
+            deliveryBurst(e);
+          }
           hitSomething = true;
           if (pr.crit && G.player.stats.critExplode) {
             for (const b of G.enemies) {
@@ -2673,6 +2801,7 @@
     let dmg = amount * (1 - s.dr);
     if (p.ult && p.ult.type === "peng") dmg *= p.ult.guard || 0.75;
     if (p.ult && p.ult.type === "bin") dmg *= p.ult.guard || 0.7;
+    if (p.ult && p.ult.type === "jie") dmg *= p.ult.guard || 0.6;
     if (p.shield > 0) {
       const absorbed = Math.min(p.shield, dmg);
       p.shield -= absorbed;
@@ -3488,7 +3617,15 @@
 
     const base = Math.max(2.6, Math.min(5.2, G.vh / 900 * 4.8));
     const groundY = G.vh * 0.77;
-    const chars = G.vw > 1180 ? [
+    const chars = G.vw > 1400 ? [
+      { id: "yi", x: G.vw * 0.49, flip: 1, phase: 0, scale: base * 0.74 },
+      { id: "rui", x: G.vw * 0.5687, flip: -1, phase: 1.4, scale: base * 0.71 },
+      { id: "ji", x: G.vw * 0.6473, flip: 1, phase: 2.5, scale: base * 0.73 },
+      { id: "peng", x: G.vw * 0.726, flip: -1, phase: 3.6, scale: base * 0.74 },
+      { id: "bin", x: G.vw * 0.8047, flip: 1, phase: 4.7, scale: base * 0.73 },
+      { id: "tian", x: G.vw * 0.8833, flip: -1, phase: 5.8, scale: base * 0.73 },
+      { id: "jie", x: G.vw * 0.962, flip: 1, phase: 6.9, scale: base * 0.73 }
+    ] : G.vw > 1180 ? [
       { id: "yi", x: G.vw * 0.49, flip: 1, phase: 0, scale: base * 0.86 },
       { id: "rui", x: G.vw * 0.578, flip: -1, phase: 1.4, scale: base * 0.82 },
       { id: "ji", x: G.vw * 0.666, flip: 1, phase: 2.5, scale: base * 0.84 },
@@ -3688,7 +3825,7 @@
 
     // aura
     if (p.ult) {
-      const col = p.ult.type === "yi" ? "#ffd166" : p.ult.type === "rui" ? "#72d5ff" : p.ult.type === "peng" ? "#ffb35c" : p.ult.type === "bin" ? "#ff9bbd" : p.ult.type === "tian" ? "#b388ff" : "#b89cff";
+      const col = p.ult.type === "yi" ? "#ffd166" : p.ult.type === "rui" ? "#72d5ff" : p.ult.type === "peng" ? "#ffb35c" : p.ult.type === "bin" ? "#ff9bbd" : p.ult.type === "tian" ? "#b388ff" : p.ult.type === "jie" ? "#57e3a5" : "#b89cff";
       ctx.save();
       ctx.globalAlpha = 0.16 + Math.sin(G.time * 8) * 0.05;
       ctx.fillStyle = col;
@@ -3943,6 +4080,25 @@
         ctx.fillText("{}", 0, 2);
         ctx.globalAlpha = 0.35;
         A.R(ctx, -9, 0, 4, 1, "#6ba8ff");
+      } else if (pr.kind === "req") {
+        ctx.rotate(pr.angle * 0.2 + Math.sin(pr.angle) * 0.15);
+        A.R(ctx, -6, -7, 12, 14, "#0b0c14");
+        A.R(ctx, -5, -6, 10, 12, "#f2e8d1");
+        A.R(ctx, -5, -6, 10, 2, pr.color || "#57e3a5");
+        A.R(ctx, -3, -3, 6, 1, "#8d826c");
+        A.R(ctx, -3, 0, 7, 1, "#8d826c");
+        A.R(ctx, -3, 3, 5, 1, "#8d826c");
+        A.R(ctx, 3, -6, 2, 2, "#57e3a5");
+      } else if (pr.kind === "deliver") {
+        ctx.rotate(pr.angle * 0.3);
+        A.R(ctx, -9, -8, 18, 16, "#0b0c14");
+        A.R(ctx, -8, -7, 16, 14, "#c99b5a");
+        A.R(ctx, -8, -7, 16, 3, "#e8c48a");
+        A.R(ctx, -1, -7, 2, 14, "#f2e8d1");
+        A.R(ctx, -8, -1, 16, 2, "#f2e8d1");
+        A.R(ctx, -5, -4, 4, 3, "#57e3a5");
+        ctx.globalAlpha = 0.3;
+        A.R(ctx, -13, 5, 5, 1, "#ffcf5c");
       } else if (pr.kind === "rec") {
         ctx.rotate(pr.angle * 0.2 + Math.sin(pr.angle) * 0.15);
         A.R(ctx, -6, -7, 12, 14, "#0b0c14");
@@ -4236,6 +4392,7 @@
     else if (u.type === "peng") drawPengUlt(ctx, u);
     else if (u.type === "bin") drawBinUlt(ctx, u);
     else if (u.type === "tian") drawTianUlt(ctx, u);
+    else if (u.type === "jie") drawJieUlt(ctx, u);
     // Ji's conference table is drawn beneath the actors (see renderWorld)
   }
 
@@ -4742,6 +4899,79 @@
       ctx.fillStyle = i % 2 ? "#b388ff" : "#7ee0d5";
       ctx.fillRect(Math.cos(a) * rr, Math.sin(a) * rr * 0.65, 2, 2);
     }
+    ctx.restore();
+  }
+
+  function drawJieUlt(ctx, u) {
+    const pulse = 0.5 + Math.sin(G.time * 6) * 0.15;
+    ctx.save();
+    ctx.translate(u.x, u.y);
+    // 社交距离结界
+    ctx.globalAlpha = 0.09;
+    ctx.fillStyle = "#57e3a5";
+    ctx.beginPath();
+    ctx.arc(0, 0, u.radius, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 0.55;
+    ctx.strokeStyle = "#57e3a5";
+    ctx.lineWidth = 2;
+    ctx.setLineDash([10, 7]);
+    ctx.beginPath();
+    ctx.arc(0, 0, u.radius, -G.time * 0.35, -G.time * 0.35 + Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    // 向外推的箭头
+    ctx.globalAlpha = pulse;
+    ctx.strokeStyle = "#ffcf5c";
+    ctx.lineWidth = 2;
+    for (let i = 0; i < 8; i++) {
+      const a = G.time * 0.3 + (i / 8) * Math.PI * 2;
+      const x1 = Math.cos(a) * u.radius * 0.45;
+      const y1 = Math.sin(a) * u.radius * 0.3;
+      const x2 = Math.cos(a) * u.radius * 0.82;
+      const y2 = Math.sin(a) * u.radius * 0.55;
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(x2, y2);
+      ctx.lineTo(x2 - Math.cos(a - 0.4) * 8, y2 - Math.sin(a - 0.4) * 8);
+      ctx.moveTo(x2, y2);
+      ctx.lineTo(x2 - Math.cos(a + 0.4) * 8, y2 - Math.sin(a + 0.4) * 8);
+      ctx.stroke();
+    }
+    // 拒绝手势
+    ctx.globalAlpha = 0.9;
+    ctx.fillStyle = "#0b0c14";
+    ctx.fillRect(-17, -102, 34, 44);
+    ctx.fillStyle = "#ffd7bb";
+    ctx.fillRect(-14, -99, 28, 38);
+    // 手掌和五指
+    ctx.fillStyle = "#ffd7bb";
+    ctx.fillRect(-14, -99, 6, 22);
+    ctx.fillRect(-7, -104, 6, 27);
+    ctx.fillRect(0, -106, 6, 29);
+    ctx.fillRect(7, -102, 6, 25);
+    ctx.fillRect(-20, -88, 7, 20);
+    ctx.fillStyle = "#eeb298";
+    ctx.fillRect(-13, -86, 24, 2);
+    // 手掌上的“不要”
+    ctx.fillStyle = "#c44550";
+    ctx.font = '7px "Ark Pixel", monospace';
+    ctx.textAlign = "center";
+    ctx.fillText("不要", 0, -74);
+    // 袖口
+    ctx.fillStyle = "#3b3352";
+    ctx.fillRect(-15, -61, 30, 9);
+    ctx.fillStyle = "#57e3a5";
+    ctx.fillRect(-15, -61, 30, 2);
+
+    ctx.globalAlpha = 0.95;
+    ctx.fillStyle = "#d8ffe9";
+    ctx.font = '11px "Ark Pixel", monospace';
+    ctx.textAlign = "center";
+    ctx.fillText("杰哥不要 · 保持社交距离", 0, -u.radius * 0.72);
     ctx.restore();
   }
 

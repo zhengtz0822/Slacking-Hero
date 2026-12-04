@@ -664,14 +664,14 @@ kbd {
 }
 
 .roster.roster-dense {
-  gap: 6px;
+  gap: 5px;
 }
 
 .roster.roster-dense .char-card {
-  min-height: 96px;
-  grid-template-columns: 88px 1fr;
-  gap: 8px;
-  padding: 6px;
+  min-height: 90px;
+  grid-template-columns: 84px 1fr;
+  gap: 7px;
+  padding: 5px;
 }
 
 .roster.roster-dense .char-name {
