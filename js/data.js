@@ -31,9 +31,9 @@
       stats: { 生存: 3, 输出: 3, 控场: 5, 操作: 2 },
       base: {
         hp: 125,
-        speed: 212,
-        damage: 17,
-        interval: 0.78,
+        speed: 214,
+        damage: 19,
+        interval: 0.72,
         projectiles: 1,
         pierce: 3,
         crit: 0.06,
@@ -209,8 +209,20 @@
       rarity: "rare",
       max: 5,
       flavor: "把事怎么做写清楚，本身就是一种攻击。",
-      desc: "流程手册伤害 <b>+18%</b>，飞行速度提升，每 2 级穿透 <b>+1</b>。",
-      mods: (l) => ({ dmgPct: 0.18 * l, pierce: Math.floor(l / 2), projSpeedPct: 0.06 * l })
+      desc: "流程手册伤害 <b>+20%</b>，飞行速度提升，每 2 级穿透 <b>+1</b>。",
+      mods: (l) => ({ dmgPct: 0.2 * l, pierce: Math.floor(l / 2), projSpeedPct: 0.07 * l })
+    },
+    {
+      id: "yi_split",
+      owner: "yi",
+      name: "流程分支",
+      icon: "支",
+      type: "weapon",
+      rarity: "epic",
+      max: 4,
+      flavor: "主干流程走得通，分支流程也得有人写。",
+      desc: "流程手册首次命中时 <b>25%</b> 概率分裂成 <b>2 页</b>分支页（继承 <b>45%</b> 伤害）；攻击速度 <b>+4%</b>，满级必定分裂。",
+      mods: (l) => ({ paperSplitChance: 0.25 * l, aspdPct: 0.04 * l })
     },
     {
       id: "yi_flow",
@@ -221,8 +233,8 @@
       rarity: "epic",
       max: 5,
       flavor: "多一个环节，就多一个把事做对的机会。",
-      desc: "流程落地范围 <b>+12%</b>，持续 <b>+0.8 秒</b>；每 2 级增加 <b>1 个流程节点</b>。",
-      mods: (l) => ({ ultRadiusPct: 0.12 * l, ultDuration: 0.8 * l, ultNodes: Math.floor(l / 2) })
+      desc: "流程落地范围 <b>+14%</b>，持续 <b>+1 秒</b>；每 2 级增加 <b>1 个流程节点</b>。",
+      mods: (l) => ({ ultRadiusPct: 0.14 * l, ultDuration: 1 * l, ultNodes: Math.floor(l / 2) })
     },
     {
       id: "yi_know",
@@ -233,8 +245,8 @@
       rarity: "rare",
       max: 5,
       flavor: "把散落的经验，沉淀成可复用的标准。",
-      desc: "经验获取 <b>+15%</b>，最大生命 <b>+8</b>，升级时额外回复 <b>2 点生命</b>。",
-      mods: (l) => ({ xpPct: 0.15 * l, maxHp: 8 * l, levelHeal: 2 * l })
+      desc: "经验获取 <b>+16%</b>，最大生命 <b>+10</b>，升级时额外回复 <b>2 点生命</b>。",
+      mods: (l) => ({ xpPct: 0.16 * l, maxHp: 10 * l, levelHeal: 2 * l })
     },
     {
       id: "yi_guo",
@@ -245,8 +257,8 @@
       rarity: "epic",
       max: 4,
       flavor: "流程清楚之后，责任自然就清晰了。",
-      desc: "闪避 <b>+3%</b>；受击时有 <b>8%</b> 概率触发机制兜底，把伤害转给最近的怪物。",
-      mods: (l) => ({ dodge: 0.03 * l, deflectChance: 0.08 * l })
+      desc: "闪避 <b>+4%</b>；受击时有 <b>9%</b> 概率触发机制兜底，把伤害转给最近的怪物。",
+      mods: (l) => ({ dodge: 0.04 * l, deflectChance: 0.09 * l })
     },
     {
       id: "yi_minutes",
@@ -257,8 +269,8 @@
       rarity: "rare",
       max: 4,
       flavor: "每完成一轮，就沉淀一版更好的做法。",
-      desc: "击杀时 <b>10%</b> 概率刷新普攻冷却，并有机会留下 <b>1 份复盘纪要</b>（可回复生命）。",
-      mods: (l) => ({ resetChance: 0.1 * l, minuteDrop: 0.04 * l })
+      desc: "击杀时 <b>12%</b> 概率刷新普攻冷却，并有机会留下 <b>1 份复盘纪要</b>（可回复生命）。",
+      mods: (l) => ({ resetChance: 0.12 * l, minuteDrop: 0.05 * l })
     },
 
     /* ---------------- 瑞哥儿 ---------------- */
@@ -271,8 +283,20 @@
       rarity: "epic",
       max: 5,
       flavor: "给需求加个金色边框，看起来就值钱了。",
-      desc: "需求飞刀伤害 <b>+10%</b>，每 2 级额外发射 <b>+1</b> 张便签。",
-      mods: (l) => ({ dmgPct: 0.1 * l, projectiles: Math.floor(l / 2) })
+      desc: "需求飞刀伤害 <b>+13%</b>，每 2 级额外发射 <b>+1</b> 张便签。",
+      mods: (l) => ({ dmgPct: 0.13 * l, projectiles: Math.floor(l / 2) })
+    },
+    {
+      id: "rui_fission",
+      owner: "rui",
+      name: "需求裂变",
+      icon: "裂",
+      type: "weapon",
+      rarity: "epic",
+      max: 4,
+      flavor: "一个需求拆成两个，两个再拆成四个。",
+      desc: "需求便签首次命中时 <b>25%</b> 概率裂变成 <b>2 张</b>子便签，继承 <b>45%</b> 伤害；满级必定裂变。",
+      mods: (l) => ({ noteSplitChance: 0.25 * l })
     },
     {
       id: "rui_agile",
@@ -283,8 +307,8 @@
       rarity: "rare",
       max: 5,
       flavor: "两天一个迭代，一天两个需求。",
-      desc: "攻击速度 <b>+16%</b>，移动速度 <b>+5%</b>。",
-      mods: (l) => ({ aspdPct: 0.16 * l, movePct: 0.05 * l })
+      desc: "攻击速度 <b>+18%</b>，移动速度 <b>+6%</b>。",
+      mods: (l) => ({ aspdPct: 0.18 * l, movePct: 0.06 * l })
     },
     {
       id: "rui_rollback",
@@ -307,8 +331,8 @@
       rarity: "epic",
       max: 5,
       flavor: "先把它压崩，再告诉老板这是预期行为。",
-      desc: "暴击率 <b>+6%</b>，暴击伤害 <b>+15%</b>；满级后暴击会引发小型代码爆炸。",
-      mods: (l) => ({ crit: 0.06 * l, critMult: 0.15 * l, critExplode: l >= 5 ? 1 : 0 })
+      desc: "暴击率 <b>+7%</b>，暴击伤害 <b>+18%</b>；满级后暴击会引发小型代码爆炸。",
+      mods: (l) => ({ crit: 0.07 * l, critMult: 0.18 * l, critExplode: l >= 5 ? 1 : 0 })
     },
     {
       id: "rui_parallel",
@@ -319,8 +343,8 @@
       rarity: "rare",
       max: 4,
       flavor: "左手写前端，右手写后端，脚踩测试环境。",
-      desc: "「并行开发」触发概率 <b>+8%</b>，飞刀速度 <b>+8%</b>。",
-      mods: (l) => ({ volleyChance: 0.08 * l, projSpeedPct: 0.08 * l })
+      desc: "「并行开发」触发概率 <b>+10%</b>，飞刀速度 <b>+10%</b>。",
+      mods: (l) => ({ volleyChance: 0.1 * l, projSpeedPct: 0.1 * l })
     },
     {
       id: "rui_deploy",
@@ -331,8 +355,8 @@
       rarity: "rare",
       max: 4,
       flavor: "周五下午六点，一键部署到生产环境。",
-      desc: "一键上线伤害 <b>+15%</b>，持续时间 <b>+0.7 秒</b>，期间攻速再 <b>+8%</b>。",
-      mods: (l) => ({ ultPowerPct: 0.15 * l, ultDuration: 0.7 * l, ultAspdPct: 0.08 * l })
+      desc: "一键上线伤害 <b>+18%</b>，持续时间 <b>+0.8 秒</b>，期间攻速再 <b>+10%</b>。",
+      mods: (l) => ({ ultPowerPct: 0.18 * l, ultDuration: 0.8 * l, ultAspdPct: 0.1 * l })
     },
 
     /* ---------------- 吉哥 ---------------- */
@@ -788,6 +812,21 @@
       elite: true,
       boss: true,
       ranged: 0
+    },
+    okr: {
+      id: "okr",
+      name: "OKR 吞星者",
+      short: "最终 BOSS",
+      hp: 2400,
+      speed: 44,
+      radius: 50,
+      damage: 26,
+      xp: 220,
+      coin: 70,
+      art: "okr",
+      elite: true,
+      boss: true,
+      ranged: 0
     }
   };
 
@@ -817,10 +856,10 @@
         neon: "#ff7ba9"
       },
       weights: { bug: 0.55, bat: 0.24, ghost: 0.21 },
-      hpMul: 1,
-      dmgMul: 0.88,
+      hpMul: 1.12,
+      dmgMul: 0.95,
       speedMul: 1,
-      spawnMul: 1.08,
+      spawnMul: 1.1,
       eliteEvery: 110,
       eliteTypes: ["elite"],
       boss: null,
@@ -852,11 +891,11 @@
         neon: "#6fe6ff"
       },
       weights: { bug: 0.32, bat: 0.18, ghost: 0.16, printer: 0.19, exploder: 0.15 },
-      hpMul: 1.32,
-      dmgMul: 1,
-      speedMul: 1.12,
-      spawnMul: 1.12,
-      eliteEvery: 105,
+      hpMul: 1.5,
+      dmgMul: 1.08,
+      speedMul: 1.13,
+      spawnMul: 1.15,
+      eliteEvery: 104,
       eliteTypes: ["elite"],
       boss: null,
       resultLine: "祖传代码暂时不报错了。暂时。",
@@ -887,10 +926,10 @@
         neon: "#ffb35c"
       },
       weights: { bug: 0.2, ghost: 0.14, printer: 0.17, zombie: 0.19, exploder: 0.3 },
-      hpMul: 1.7,
-      dmgMul: 1.14,
-      speedMul: 1.16,
-      spawnMul: 1.18,
+      hpMul: 1.9,
+      dmgMul: 1.22,
+      speedMul: 1.17,
+      spawnMul: 1.21,
       eliteEvery: 100,
       eliteTypes: ["elite"],
       boss: null,
@@ -922,10 +961,10 @@
         neon: "#79ffe9"
       },
       weights: { ghost: 0.27, bat: 0.19, printer: 0.2, zombie: 0.14, exploder: 0.1, bug: 0.1 },
-      hpMul: 2.05,
-      dmgMul: 1.3,
-      speedMul: 1.2,
-      spawnMul: 1.24,
+      hpMul: 2.3,
+      dmgMul: 1.38,
+      speedMul: 1.21,
+      spawnMul: 1.27,
       eliteEvery: 95,
       eliteTypes: ["elite"],
       boss: null,
@@ -939,7 +978,7 @@
       name: "顶层办公室",
       short: "顶层办公室",
       subtitle: "KPI 怪兽就在里面，门没锁。",
-      intro: "最后一层。周报吞噬者正在用别人的加班时间筑巢。老板不在，可能去团建了。清完这一千只，你就能准时下班。",
+      intro: "电梯先停在第五层。周报吞噬者正在用别人的加班时间筑巢。老板不在，可能去团建了。清完这一千只，还有更高的楼层等着你。",
       mod: "部门减益：KPI 决战",
       modDesc: "全怪物强化；950 击杀时周报吞噬者登场。",
       color: "#ffd166",
@@ -958,16 +997,195 @@
         neon: "#ffcf70"
       },
       weights: { bug: 0.16, bat: 0.14, ghost: 0.2, printer: 0.16, zombie: 0.17, exploder: 0.17 },
-      hpMul: 2.5,
-      dmgMul: 1.44,
-      speedMul: 1.24,
-      spawnMul: 1.32,
+      hpMul: 2.8,
+      dmgMul: 1.52,
+      speedMul: 1.25,
+      spawnMul: 1.34,
       eliteEvery: 90,
       eliteTypes: ["elite"],
       boss: "boss",
       bossAt: 950,
-      resultLine: "你把 KPI 怪兽拍进周报，按下了发送。",
-      tip: "Boss 会召唤周报弹幕，留好冲刺和必杀。"
+      resultLine: "周报吞噬者被归档。电梯继续上升。",
+      tip: "周报吞噬者会召唤弹幕，留好冲刺和必杀。"
+    },
+    {
+      id: 6,
+      code: "6F",
+      name: "数据中台",
+      short: "数据中台",
+      subtitle: "指标在打架，口径还没统一。",
+      intro: "数据看板全红了，口径一天三变：日活、月活，还有领导随口说的那个数。中台的报表怪已经爬满工位，先把它们清理成一份能用的明细。",
+      mod: "部门减益：口径不一",
+      modDesc: "远程报表怪增多，怪物血量与伤害明显提升。",
+      color: "#5fd0e0",
+      color2: "#ffd166",
+      palette: {
+        floor: "#182b33",
+        floor2: "#1e353e",
+        wall: "#0d1a20",
+        wall2: "#14252c",
+        rug: "#24505c",
+        accent: "#5fd0e0",
+        accent2: "#ffd166",
+        light: "#c8f7ff",
+        prop: "#27424b",
+        prop2: "#335662",
+        neon: "#6fe6ff"
+      },
+      weights: { printer: 0.24, ghost: 0.18, zombie: 0.18, exploder: 0.16, bat: 0.14, bug: 0.1 },
+      hpMul: 3.3,
+      dmgMul: 1.66,
+      speedMul: 1.27,
+      spawnMul: 1.4,
+      eliteEvery: 86,
+      eliteTypes: ["elite"],
+      boss: null,
+      resultLine: "口径终于对齐了。下周还会再变的。",
+      tip: "报表怪会在远处齐射，先拆掉它们再清杂兵。"
+    },
+    {
+      id: 7,
+      code: "7F",
+      name: "架构重构",
+      short: "架构重构",
+      subtitle: "服务拆成了微服务，人合并成了一个人。",
+      intro: "系统正在重构，会议幽灵和自爆虫一起来凑热闹。组织架构调整的红圈会突然盖下来，记得提前撤。",
+      mod: "部门减益：架构重组",
+      modDesc: "定期降下大范围「组织架构调整」轰炸；自爆虫与会议幽灵增多。",
+      color: "#a78bfa",
+      color2: "#5fd0e0",
+      palette: {
+        floor: "#221d33",
+        floor2: "#2a2440",
+        wall: "#130f1f",
+        wall2: "#1c172b",
+        rug: "#453463",
+        accent: "#a78bfa",
+        accent2: "#5fd0e0",
+        light: "#e0d4ff",
+        prop: "#352c4e",
+        prop2: "#473b66",
+        neon: "#c9a6ff"
+      },
+      weights: { ghost: 0.2, exploder: 0.24, bat: 0.18, printer: 0.16, zombie: 0.12, bug: 0.1 },
+      hpMul: 3.85,
+      dmgMul: 1.8,
+      speedMul: 1.3,
+      spawnMul: 1.46,
+      eliteEvery: 82,
+      eliteTypes: ["elite"],
+      boss: null,
+      hazard: "restructure",
+      resultLine: "服务拆完了，人还没合并完。",
+      tip: "架构调整红圈很大，出现后立刻离开中心。"
+    },
+    {
+      id: 8,
+      code: "8F",
+      name: "安全合规",
+      short: "安全合规",
+      subtitle: "审计不是为了发现问题，是为了证明你没问题。",
+      intro: "合规审计组进驻工位，打印机怪开始批量打印证据。审计圈又小又快，别站在原地输出。",
+      mod: "部门减益：合规审计",
+      modDesc: "审计圈高频落下；远程与精英怪物更多。",
+      color: "#7ee0a8",
+      color2: "#ffd166",
+      palette: {
+        floor: "#1d2a25",
+        floor2: "#24342e",
+        wall: "#0f1a16",
+        wall2: "#17251f",
+        rug: "#355742",
+        accent: "#7ee0a8",
+        accent2: "#ffd166",
+        light: "#d8ffe8",
+        prop: "#2a4236",
+        prop2: "#3a5a49",
+        neon: "#8bffc4"
+      },
+      weights: { printer: 0.24, ghost: 0.2, zombie: 0.18, exploder: 0.16, bat: 0.12, bug: 0.1 },
+      hpMul: 4.45,
+      dmgMul: 1.95,
+      speedMul: 1.33,
+      spawnMul: 1.52,
+      eliteEvery: 78,
+      eliteTypes: ["elite"],
+      boss: null,
+      hazard: "audit",
+      resultLine: "审计通过。证据链里没有你。",
+      tip: "审计圈间隔很短，保持移动比站桩更安全。"
+    },
+    {
+      id: 9,
+      code: "9F",
+      name: "预算风暴",
+      short: "预算风暴",
+      subtitle: "预算被砍了，怪没被砍。",
+      intro: "预算冻结通知贴满走廊，自爆虫和咖啡僵尸却越聚越多。这一层的关键词是：省着打，但别省冲刺。",
+      mod: "部门减益：预算冻结",
+      modDesc: "「预算冻结」轰炸圈频繁出现；自爆虫与咖啡僵尸成群。",
+      color: "#6fa8ff",
+      color2: "#ff8d6b",
+      palette: {
+        floor: "#1e2433",
+        floor2: "#262e40",
+        wall: "#101520",
+        wall2: "#191f2c",
+        rug: "#3a4159",
+        accent: "#6fa8ff",
+        accent2: "#ff8d6b",
+        light: "#d8e8ff",
+        prop: "#2e374c",
+        prop2: "#3f4b64",
+        neon: "#7fb8ff"
+      },
+      weights: { exploder: 0.26, zombie: 0.22, printer: 0.18, bat: 0.14, ghost: 0.12, bug: 0.08 },
+      hpMul: 5.1,
+      dmgMul: 2.1,
+      speedMul: 1.36,
+      spawnMul: 1.58,
+      eliteEvery: 74,
+      eliteTypes: ["elite"],
+      boss: null,
+      hazard: "budget",
+      resultLine: "预算没批下来，怪倒是清完了。",
+      tip: "预算圈会连着落，提前规划一条冲刺路线。"
+    },
+    {
+      id: 10,
+      code: "10F",
+      name: "天台办公室",
+      short: "天台办公室",
+      subtitle: "终极 OKR 就在天台，老板已经等你很久了。",
+      intro: "最后一层。天台风很大，OKR 吞星者正在把所有人的目标吸进它的星环。清完这一千只，再把最终 BOSS 按进周报，你就能准时下班。",
+      mod: "部门减益：终极 OKR",
+      modDesc: "全怪物极限强化；900 击杀时 OKR 吞星者登场。",
+      color: "#ffd166",
+      color2: "#ff6b78",
+      palette: {
+        floor: "#2a1f2e",
+        floor2: "#342638",
+        wall: "#19101c",
+        wall2: "#24162a",
+        rug: "#5c2f3a",
+        accent: "#ffd166",
+        accent2: "#ff6b78",
+        light: "#ffe2b0",
+        prop: "#433047",
+        prop2: "#5a415f",
+        neon: "#ffcf70"
+      },
+      weights: { bug: 0.14, bat: 0.14, ghost: 0.18, printer: 0.18, zombie: 0.18, exploder: 0.18 },
+      hpMul: 5.8,
+      dmgMul: 2.26,
+      speedMul: 1.4,
+      spawnMul: 1.64,
+      eliteEvery: 70,
+      eliteTypes: ["elite"],
+      boss: "okr",
+      bossAt: 900,
+      resultLine: "你把 OKR 吞星者拍进周报，按下了发送。",
+      tip: "最终 BOSS 会召唤裁员圈和弹幕，留好必杀与冲刺。"
     }
   ];
 
@@ -997,7 +1215,12 @@
     2: ["“祖传代码暂时不报错了。暂时。”", "“能跑就别动，这是本层最高指导原则。”"],
     3: ["“测试环境绿了，大家都不敢相信。”", "“这次真的不是你的锅。”"],
     4: ["“会议纪要已归档，没有人被拉去开会。”", "“散会。终于散会了。”"],
-    5: ["“你把 KPI 怪兽拍进周报，按下了发送。”", "“下班。今天真的下班。”"]
+    5: ["“周报吞噬者被归档。电梯继续上升。”", "“今天还没到下班。”"],
+    6: ["“口径终于对齐了。下周还会再变的。”", "“数据是准的，只是没人信。”"],
+    7: ["“服务拆完了，人还没合并完。”", "“微服务跑起来了，微管理也来了。”"],
+    8: ["“审计通过。证据链里没有你。”", "“合规了，但不一定合理。”"],
+    9: ["“预算没批下来，怪倒是清完了。”", "“降本增效，先降的是预算。”"],
+    10: ["“你把 OKR 吞星者拍进周报，按下了发送。”", "“目标达成。这次是真的。”"]
   };
 
   const TIPS = [
@@ -1006,14 +1229,15 @@
     "必杀充满会自动放，按 E 可以手动抢节奏。",
     "冲刺有无敌帧，穿过弹幕比绕路更安全。",
     "精英怪必掉咖啡，残血时别错过。",
-    "每层 1000 只，第 5 层有部门级 Boss。",
+    "每层 1000 只，第 5 层与第 10 层有部门级 Boss。",
+    "易公子的「流程分支」能让手册分裂，瑞哥儿的「需求裂变」能让便签裂开。",
     "死亡会回到本层起点，等级和技能一起回滚。",
     "别在自爆虫尸体旁边发呆。"
   ];
 
   const VICTORY_LINES = [
-    "你把 KPI 怪兽拍在了周报里，<br />并在下班前按下了发送。",
-    "五层楼，五千只怪，<br />以及一个没有被拉进会议的下午。",
+    "你把 OKR 吞星者拍在了周报里，<br />并在下班前按下了发送。",
+    "十层楼，一万只怪，<br />以及一个没有被拉进会议的下午。",
     "据说那天之后，<br />公司的打印机再也没卡过纸。"
   ];
 
@@ -1033,7 +1257,7 @@
     TIPS,
     VICTORY_LINES,
     TARGET_KILLS: 1000,
-    MAX_LEVEL: 24,
-    FLOOR_COUNT: 5
+    MAX_LEVEL: 45,
+    FLOOR_COUNT: 10
   };
 })();

@@ -53,16 +53,16 @@
 
   const CHAR_TIPS = {
     yi: [
-      "<b>优先</b>「手册加厚」「流程蓝图」，把怪拉进标准化落地。",
+      "<b>优先</b>「手册加厚」「流程分支」，让流程手册越写越厚、越打越散。",
+      "<b>分裂</b>「流程分支」满级后每一页首次命中都会裂成两页，怪越密越强。",
       "<b>必杀</b>流程落地会展开流程蓝图；怪密时手动按 E。",
-      "<b>被动</b>知识沉淀提供 +25% 经验，升级比同事快半步。",
-      "<b>走位</b>蓝图会跟着你，带着它去把怪群流程化。"
+      "<b>被动</b>知识沉淀提供 +25% 经验，升级比同事快半步。"
     ],
     rui: [
-      "<b>优先</b>「需求镀金」「敏捷开发」，用攻速淹没一切。",
+      "<b>优先</b>「需求镀金」「需求裂变」，用攻速和分裂淹没一切。",
+      "<b>裂变</b>「需求裂变」满级后每张便签首次命中都会裂成两张子便签。",
       "<b>必杀</b>一键上线会连打五段，怪多时再开。",
-      "<b>保命</b>「一键回滚」是底牌，死亡会自动触发。",
-      "<b>操作</b>微胖但灵活，冲刺穿弹幕比绕路更安全。"
+      "<b>保命</b>「一键回滚」是底牌，死亡会自动触发。"
     ],
     ji: [
       "<b>优先</b>「自动化产线」「咖啡因过载」，先铺炮台。",
@@ -150,7 +150,7 @@
     if (p && p.stars) {
       for (const k in p.stars) total += Number(p.stars[k]) || 0;
     }
-    $("starCount").textContent = "★ " + total + " / 15" + (p && p.allClear ? " · 已通关" : "");
+    $("starCount").textContent = "★ " + total + " / " + D.FLOORS.length * 3 + (p && p.allClear ? " · 已通关" : "");
   }
 
   function refreshContinue() {
@@ -1057,7 +1057,7 @@
       } else if (ev.type === "result") {
         showCoopBanner("本层完成", "等待队长坐电梯上楼…");
       } else if (ev.type === "victory") {
-        showCoopBanner("全队通关", "五层楼，五千只怪，今天可以准时下班。");
+        showCoopBanner("全队通关", "十层楼，一万只怪，今天可以准时下班。");
       } else if (ev.type === "death") {
         showCoopBanner("全队被优化了", "等待队长决定下一步。", true);
       } else if (ev.type === "down") {
@@ -1410,8 +1410,8 @@
     syncSettings();
     $("pauseStats").innerHTML = [
       ["楼层", d.floor ? d.floor.code : "--"],
-      ["本层击杀", d.kills + " / 1000"],
-      ["等级", d.level + " / 24"],
+      ["本层击杀", d.kills + " / " + D.TARGET_KILLS],
+      ["等级", d.level + " / " + D.MAX_LEVEL],
       ["用时", fmt(d.time)],
       ["累计击杀", d.totalKills]
     ].map(([k, v]) => '<div class="pause-stat"><span>' + k + "</span><b>" + v + "</b></div>").join("");
@@ -1427,7 +1427,7 @@
         list.appendChild(el);
       });
     }
-    $("pauseBuildCount").textContent = (d.build ? d.build.reduce((sum, b) => sum + b.level, 0) : 0) + " / 24 级";
+    $("pauseBuildCount").textContent = (d.build ? d.build.reduce((sum, b) => sum + b.level, 0) : 0) + " 级";
     const run = game().getRunSummary();
     if (run) {
       $("pauseTitle").textContent = run.nickname + " 正在摸鱼";
@@ -1476,7 +1476,7 @@
     $("resultGrid").innerHTML = [
       ["用时", fmt(d.time)],
       ["本层击杀", d.kills],
-      ["等级", d.level + " / 24"],
+      ["等级", d.level + " / " + D.MAX_LEVEL],
       ["最高连击", d.maxCombo],
       ["造成伤害", fmtNum(d.damageDealt)],
       ["承受伤害", fmtNum(d.damageTaken)],
@@ -1496,7 +1496,7 @@
   function renderDeath(d) {
     $("deathStats").innerHTML = [
       ["倒在", d.floorCode],
-      ["本层击杀", d.kills + " / 1000"],
+      ["本层击杀", d.kills + " / " + D.TARGET_KILLS],
       ["等级", d.level],
       ["用时", fmt(d.time)]
     ].map(([k, v]) => '<div class="death-stat"><span>' + k + "</span><b>" + v + "</b></div>").join("");
@@ -1514,7 +1514,7 @@
         const p = game().getProfile();
         let n = 0;
         for (const k in p.stars) n += p.stars[k] || 0;
-        return "★ " + n + " / 15";
+        return "★ " + n + " / " + D.FLOORS.length * 3;
       })()]
     ].map(([k, v]) => '<div class="victory-stat"><span>' + k + "</span><b>" + v + "</b></div>").join("");
   }

@@ -862,7 +862,7 @@
     if (cache.has(key)) return cache.get(key);
     const et = D.ENEMY_TYPES[type] || D.ENEMY_TYPES.bug;
     const big = type === "elite" ? 1 : 0;
-    const boss = type === "boss";
+    const boss = type === "boss" || type === "okr";
     const W = boss ? 80 : big ? 48 : 32;
     const H = boss ? 80 : big ? 48 : 32;
     const c = make(W, H);
@@ -1081,42 +1081,52 @@
       R(x, 19, 0, 11, 3, "#ff5d73");
       R(x, 20, 1, 9, 1, "#fff1e8");
     } else if (boss) {
-      // 周报吞噬者
+      // 周报吞噬者 / OKR 吞星者
+      const okr = type === "okr";
+      const bodyFill = okr ? "#3b2c4d" : "#d9cdb3";
+      const layerA = okr ? "#2a1f3a" : "#c9bda4";
+      const layerB = okr ? "#4b3762" : "#eee4cd";
+      const lineA = okr ? "#7d6295" : "#a99e85";
+      const lineB = okr ? "#9c7fb8" : "#b8ad95";
+      const faceFill = okr ? "#150f1e" : "#1b1822";
+      const eyeFill = okr ? "#ffd166" : "#ff5d73";
+      const pupil = okr ? "#fff1b8" : "#ffe6a7";
+      const tieFill = okr ? "#c44550" : "#8e2636";
       R(x, 12, 68, 56, 8, "#07070d");
       // tentacles
       for (let i = 0; i < 5; i++) {
         const tx = 12 + i * 12;
-        P(x, [[tx, 58], [tx - 5, 72 + (i % 2) * 4], [tx + 2, 78], [tx + 7, 68]], "#261f2a");
-        R(x, tx - 2, 68, 5, 2, "#4a3848");
+        P(x, [[tx, 58], [tx - 5, 72 + (i % 2) * 4], [tx + 2, 78], [tx + 7, 68]], okr ? "#2a1430" : "#261f2a");
+        R(x, tx - 2, 68, 5, 2, okr ? "#6b2b45" : "#4a3848");
       }
       // body stack of reports
       P(x, [[14, 60], [12, 34], [20, 16], [42, 10], [61, 20], [68, 40], [64, 62]], OUT);
-      P(x, [[17, 58], [15, 35], [22, 19], [42, 13], [58, 22], [64, 40], [60, 59]], "#d9cdb3");
+      P(x, [[17, 58], [15, 35], [22, 19], [42, 13], [58, 22], [64, 40], [60, 59]], bodyFill);
       // paper layers
       for (let i = 0; i < 5; i++) {
         const yy = 22 + i * 7;
-        R(x, 19 + (i % 2) * 2, yy, 40 - i * 2, 6, i % 2 ? "#c9bda4" : "#eee4cd");
-        R(x, 22, yy + 2, 12, 1, "#a99e85");
-        R(x, 22, yy + 4, 20, 1, "#b8ad95");
+        R(x, 19 + (i % 2) * 2, yy, 40 - i * 2, 6, i % 2 ? layerA : layerB);
+        R(x, 22, yy + 2, 12, 1, lineA);
+        R(x, 22, yy + 4, 20, 1, lineB);
       }
       // face
-      R(x, 27, 24, 28, 22, "#1b1822");
-      R(x, 31, 30, 7, 5, "#ff5d73");
-      R(x, 45, 30, 7, 5, "#ff5d73");
-      R(x, 33, 32, 3, 1, "#ffe6a7");
-      R(x, 47, 32, 3, 1, "#ffe6a7");
+      R(x, 27, 24, 28, 22, faceFill);
+      R(x, 31, 30, 7, 5, eyeFill);
+      R(x, 45, 30, 7, 5, eyeFill);
+      R(x, 33, 32, 3, 1, pupil);
+      R(x, 47, 32, 3, 1, pupil);
       P(x, [[31, 40], [37, 44], [43, 40], [49, 44], [53, 39], [47, 49], [37, 49]], "#6e1f2c");
       R(x, 34, 41, 4, 1, "#fff1e8");
       R(x, 44, 41, 4, 1, "#fff1e8");
       R(x, 38, 46, 5, 2, "#b33645");
       // tie
-      P(x, [[39, 50], [43, 50], [43, 58], [41, 64], [39, 58]], "#8e2636");
+      P(x, [[39, 50], [43, 50], [43, 58], [41, 64], [39, 58]], tieFill);
       // crown
       P(x, [[26, 15], [28, 4], [33, 10], [38, 2], [43, 10], [49, 4], [52, 15]], "#ffd166");
       P(x, [[29, 13], [30, 8], [34, 12], [38, 7], [42, 12], [48, 8], [49, 13]], "#ffb84c");
-      R(x, 38, 11, 2, 2, "#ff6b78");
-      // KPI stamp
-      R(x, 50, 52, 13, 8, "#a83242");
+      R(x, 38, 11, 2, 2, okr ? "#fff1b8" : "#ff6b78");
+      // KPI / OKR stamp
+      R(x, 50, 52, 13, 8, okr ? "#7a1f63" : "#a83242");
       R(x, 52, 54, 9, 1, "#ffd7d7");
       R(x, 52, 56, 6, 1, "#ffd7d7");
       // paper shreds
@@ -1124,9 +1134,15 @@
       R(x, 6, 30, 4, 1, "#b0a88f");
       R(x, 67, 46, 6, 8, "#f2e8d1");
       R(x, 68, 48, 4, 1, "#b0a88f");
-      // energy
+      // energy / OKR ring
       R(x, 24, 8, 1, 4, "#ffd166");
       R(x, 22, 10, 5, 1, "#ffd166");
+      if (okr) {
+        R(x, 14, 20, 2, 2, "#ffd166");
+        R(x, 62, 26, 2, 2, "#ff6b78");
+        R(x, 10, 46, 2, 2, "#ffd166");
+        R(x, 66, 54, 2, 2, "#ff6b78");
+      }
     }
 
     cache.set(key, c);

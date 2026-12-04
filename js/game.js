@@ -67,6 +67,8 @@
     if (p && typeof p === "object") Object.assign(base, p);
     if (!base.stars || typeof base.stars !== "object") base.stars = {};
     if (!base.bestTime || typeof base.bestTime !== "object") base.bestTime = {};
+    // 旧版五层通关存档：新增 6F 后取消“已通关”标记，等玩家真正打上天台
+    if (base.allClear && !Object.keys(base.stars).some((k) => Number(k) >= 6)) base.allClear = false;
     return base;
   }
 
@@ -445,7 +447,8 @@
       turretDuration: 0, turretProjectiles: 0, deployCdPct: 0, turretRangePct: 0,
       ultRadiusPct: 0, ultDuration: 0, ultNodes: 0, volleyChance: 0,
       projSpeedPct: 0, projSizePct: 0, deflectChance: 0, levelHeal: 0,
-      critExplode: 0, resetChance: 0, minuteDrop: 0, ultAspdPct: 0
+      critExplode: 0, resetChance: 0, minuteDrop: 0, ultAspdPct: 0,
+      paperSplitChance: 0, noteSplitChance: 0
     };
     for (const id in G.run.cards) {
       const card = getCard(id);
@@ -503,6 +506,8 @@
       ultDuration: m.ultDuration,
       ultNodes: Math.round(m.ultNodes),
       ultAspd: m.ultAspdPct,
+      paperSplitChance: clamp(m.paperSplitChance, 0, 1),
+      noteSplitChance: clamp(m.noteSplitChance, 0, 1),
       volleySpecial: 0
     };
     p.stats = s;
@@ -1193,7 +1198,11 @@
     if (window.MOYU_AUDIO) window.MOYU_AUDIO.sfx("dash");
   }
 
-  function nearestEnemy(x, y, maxDist) {
+  function nearestEnemy(x, y, maxDist, preferBoss) {
+    if (preferBoss && G.bossRef && !G.bossRef.dead) {
+      const db = (G.bossRef.x - x) ** 2 + (G.bossRef.y - y) ** 2;
+      if (db < maxDist * maxDist) return G.bossRef;
+    }
     let best = null;
     let bd = maxDist * maxDist;
     for (const e of G.enemies) {
@@ -1229,7 +1238,7 @@
   function fireVolley() {
     const p = G.player;
     const s = p.stats;
-    const target = nearestEnemy(p.x, p.y, 900);
+    const target = nearestEnemy(p.x, p.y, 900, true);
     if (!target) {
       p.attackTimer = 0.12;
       return;
@@ -1244,6 +1253,8 @@
           pierce: s.pierce,
           speed: 760 * s.projSpeed,
           size: s.projSize,
+          splitChance: s.noteSplitChance,
+          splitDmg: 0.45,
           color: i % 3 === 0 ? "#ffd166" : i % 3 === 1 ? "#78f0dd" : "#ff9bbd"
         });
       }
@@ -1258,6 +1269,8 @@
                 pierce: s.pierce,
                 speed: 760 * s.projSpeed,
                 size: s.projSize,
+                splitChance: s.noteSplitChance,
+                splitDmg: 0.45,
                 color: "#fff1b8"
               });
             }
@@ -1271,6 +1284,8 @@
         pierce: s.pierce,
         speed: 650 * s.projSpeed,
         size: s.projSize * 1.15,
+        splitChance: s.paperSplitChance,
+        splitDmg: 0.45,
         color: "#f8efd8"
       });
       p.attackTimer = s.attackInterval;
@@ -1283,7 +1298,7 @@
   function fireWrench() {
     const p = G.player;
     const s = p.stats;
-    const target = nearestEnemy(p.x, p.y, 800);
+    const target = nearestEnemy(p.x, p.y, 800, true);
     if (!target) {
       p.attackTimer = 0.2;
       return;
@@ -1313,6 +1328,10 @@
       damage,
       pierce: o.pierce || 0,
       bounce: o.bounce || 0,
+      splitChance: o.splitChance || 0,
+      splitDmg: o.splitDmg || 0.45,
+      splitDone: false,
+      gen: 0,
       life: 1.9,
       angle,
       spin: kind === "paper" ? rand(-5, 5) : rand(-9, 9),
@@ -1324,6 +1343,63 @@
     if (proj.crit) proj.damage *= G.player.stats.critMult;
     G.projectiles.push(proj);
     return proj;
+  }
+
+  /* 手册/便签分裂：在命中点生成两页低伤害分支弹道，只分裂一次 */
+  function spawnSplitProjectiles(pr) {
+    if (pr.splitDone || !(pr.splitChance > 0) || (pr.gen || 0) > 0) return;
+    if (Math.random() >= pr.splitChance) return;
+    pr.splitDone = true;
+    const speed = Math.max(360, Math.hypot(pr.vx, pr.vy) * 0.92);
+    const base = Math.atan2(pr.vy, pr.vx);
+    let near1 = null;
+    let near2 = null;
+    let d1 = 380 * 380;
+    let d2 = 380 * 380;
+    for (const e of G.enemies) {
+      if (e.dead) continue;
+      const d = (e.x - pr.x) ** 2 + (e.y - pr.y) ** 2;
+      if (d < d1) {
+        near2 = near1;
+        d2 = d1;
+        near1 = e;
+        d1 = d;
+      } else if (d < d2) {
+        near2 = e;
+        d2 = d;
+      }
+    }
+    const targets = near1 ? (near2 ? [near1, near2] : [near1]) : [];
+    for (let k = 0; k < 2; k++) {
+      // 优先追向命中点附近的敌人：单体 Boss 也能吃满两页分支
+      const target = targets[k] || targets[0];
+      const angle = target
+        ? Math.atan2(target.y - pr.y, target.x - pr.x) + rand(-0.06, 0.06)
+        : base + (k === 0 ? -0.62 : 0.62) + rand(-0.1, 0.1);
+      G.projectiles.push({
+        kind: pr.kind,
+        x: pr.x,
+        y: pr.y,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        r: Math.max(3, pr.r * 0.62),
+        damage: pr.damage * pr.splitDmg,
+        pierce: 0,
+        bounce: 0,
+        splitChance: 0,
+        splitDmg: 0,
+        splitDone: true,
+        gen: (pr.gen || 0) + 1,
+        life: 0.62,
+        angle,
+        spin: rand(-10, 10),
+        color: pr.color,
+        hit: new Set(),
+        crit: pr.crit,
+        origin: "player"
+      });
+    }
+    G.effects.push({ type: "smallBoom", x: pr.x, y: pr.y, life: 0.16, max: 0.16, color: pr.color, r: 26 });
   }
 
   function schedule(t, fn) {
@@ -1721,6 +1797,7 @@
       spawn: 0.45,
       bossRing: 2.2,
       bossSummon: 5.5,
+      bossHazard: 8,
       label: o.label || ""
     };
     if (e.boss) {
@@ -1732,7 +1809,7 @@
       G.bossRef = e;
       G.bossSpawned = true;
       G.cam.shake = 16;
-      toast("部门级威胁出现：周报吞噬者", "warn");
+      toast("部门级威胁出现：" + et.name, "warn");
       if (window.MOYU_AUDIO) window.MOYU_AUDIO.sfx("boss");
     }
     G.enemies.push(e);
@@ -1847,6 +1924,8 @@
       if (e.phase) speed *= 0.85 + Math.sin(G.time * 2 + e.anim) * 0.2;
 
       if (e.boss) {
+        const finalBoss = e.type === "okr";
+        const rage = e.hp < e.maxHp * 0.5;
         // slow chase + bullet rings + summons
         if (d > 110) {
           e.x += (dx / d) * speed * dt;
@@ -1854,21 +1933,45 @@
         }
         e.bossRing -= dt;
         if (e.bossRing <= 0) {
-          e.bossRing = e.hp < e.maxHp * 0.5 ? 1.7 : 2.4;
-          const n = e.hp < e.maxHp * 0.5 ? 20 : 14;
+          e.bossRing = rage ? (finalBoss ? 1.5 : 1.7) : finalBoss ? 2.1 : 2.4;
+          const n = finalBoss ? (rage ? 26 : 18) : rage ? 20 : 14;
           for (let i = 0; i < n; i++) {
-            spawnEnemyBullet(e.x, e.y, (i / n) * Math.PI * 2, 190, 9, "#ff8792", 6);
+            spawnEnemyBullet(e.x, e.y, (i / n) * Math.PI * 2, finalBoss ? 210 : 190, finalBoss ? 11 : 9, "#ff8792", 6);
           }
           G.cam.shake = 5;
         }
         e.bossSummon -= dt;
         if (e.bossSummon <= 0) {
-          e.bossSummon = 7;
-          for (let i = 0; i < 4; i++) {
-            const a = (i / 4) * Math.PI * 2;
-            spawnEnemy("bug", e.x + Math.cos(a) * 80, e.y + Math.sin(a) * 80, { hpMul: 0.8 });
+          e.bossSummon = finalBoss ? 6 : 7;
+          const count = finalBoss ? 6 : 4;
+          for (let i = 0; i < count; i++) {
+            const a = (i / count) * Math.PI * 2;
+            spawnEnemy("bug", e.x + Math.cos(a) * 80, e.y + Math.sin(a) * 80, { hpMul: finalBoss ? 1.2 : 0.8 });
           }
-          toast("Boss 召回了四个需求", "warn");
+          toast(finalBoss ? "OKR 吞星者召回了六条需求" : "Boss 召回了四个需求", "warn");
+        }
+        if (finalBoss) {
+          e.bossHazard -= dt;
+          if (e.bossHazard <= 0) {
+            e.bossHazard = rage ? 6.5 : 8;
+            for (const pl of G.players) {
+              if (!pl || pl.downed) continue;
+              G.hazards.push({
+                type: "layoff",
+                x: pl.x,
+                y: pl.y,
+                r: 96,
+                delay: 1.4,
+                t: 0,
+                dmg: 22 * G.floor.dmgMul,
+                color: "#ff6b78",
+                source: "enemy",
+                label: "裁员通知",
+                icon: "裁"
+              });
+            }
+            toast("OKR 吞星者降下裁员通知 · 快离开红圈", "warn");
+          }
         }
       } else if (e.charge) {
         e.chargeTimer -= dt;
@@ -2031,6 +2134,7 @@
             }
             G.effects.push({ type: "smallBoom", x: e.x, y: e.y, life: 0.3, max: 0.3, color: "#ffd166", r: 50 });
           }
+          spawnSplitProjectiles(pr);
           if (pr.bounce > 0) {
             pr.bounce--;
             const next = G.enemies.find((b) => !b.dead && !pr.hit.has(b) && dist(b.x, b.y, e.x, e.y) < 260);
@@ -2136,14 +2240,14 @@
       spawnPickup(e.x, e.y, "coffee");
       G.cam.shake = 18;
       G.effects.push({ type: "ultRing", x: e.x, y: e.y, life: 0.9, max: 0.9, color: "#ffd166", r: 240 });
-      toast("周报吞噬者已被归档", "gold");
+      toast(e.name + "已被归档", "gold");
       if (window.MOYU_AUDIO) window.MOYU_AUDIO.sfx("bossDown");
     } else if (isElite) {
       for (let i = 0; i < 4; i++) spawnGem(e.x + rand(-30, 30), e.y + rand(-24, 24), Math.max(1, xp / 4), true);
       spawnPickup(e.x, e.y, "coffee");
       G.cam.shake = Math.max(G.cam.shake, 9);
       G.effects.push({ type: "smallBoom", x: e.x, y: e.y, life: 0.45, max: 0.45, color: "#ffd166", r: 110 });
-      toast("背锅侠下班了，留下了一杯咖啡", "gold");
+      toast(e.name + "下班了，留下了一杯咖啡", "gold");
     } else {
       const gems = xp >= 3 ? 2 : 1;
       for (let i = 0; i < gems; i++) spawnGem(e.x + rand(-10, 10), e.y + rand(-8, 8), xp / gems, false);
@@ -2584,6 +2688,29 @@
      危险区域 / 陨石 / 会议
      ============================================================ */
 
+  const HAZARD_STYLES = {
+    meeting: {
+      count: 3, r: 74, delay: 1.35, dmg: 16, interval: [7.5, 10],
+      minDist: 60, maxDist: 210, color: "#ff6b78", icon: "会",
+      label: "紧急会议", toast: "收到三张会议邀请 · 快离开红圈"
+    },
+    audit: {
+      count: 4, r: 56, delay: 0.95, dmg: 13, interval: [6, 8],
+      minDist: 40, maxDist: 190, color: "#ffd166", icon: "审",
+      label: "合规审计", toast: "审计组开始抽查 · 保持移动"
+    },
+    restructure: {
+      count: 2, r: 112, delay: 1.8, dmg: 26, interval: [8, 10.5],
+      minDist: 0, maxDist: 160, color: "#b68cff", icon: "组",
+      label: "组织架构调整", toast: "组织架构调整中 · 离开大圈"
+    },
+    budget: {
+      count: 5, r: 64, delay: 1.15, dmg: 18, interval: [6, 8.2],
+      minDist: 50, maxDist: 240, color: "#6fa8ff", icon: "薪",
+      label: "预算冻结", toast: "预算冻结通知已下发 · 别被砸中"
+    }
+  };
+
   function castMeteor() {
     const p = G.player;
     const lvl = p.stats.meteorLvl;
@@ -2635,31 +2762,33 @@
       }
     }
 
-    // floor 4 meeting invites
-    if (G.floor && G.floor.hazard === "meeting") {
+    // 各楼层部门减益：会议邀请 / 审计 / 架构调整 / 预算冻结
+    const hazardCfg = G.floor && G.floor.hazard ? HAZARD_STYLES[G.floor.hazard] : null;
+    if (hazardCfg) {
       G.hazardTimer -= dt;
       if (G.hazardTimer <= 0) {
-        G.hazardTimer = rand(7.5, 10);
+        G.hazardTimer = rand(hazardCfg.interval[0], hazardCfg.interval[1]);
         const p0 = G.player;
-        for (let i = 0; i < 3; i++) {
+        for (let i = 0; i < hazardCfg.count; i++) {
           const a = Math.random() * Math.PI * 2;
-          const d = rand(60, 210);
+          const d = rand(hazardCfg.minDist, hazardCfg.maxDist);
           const x = clamp(p0.x + Math.cos(a) * d, 100, A.WORLD.w - 100);
           const y = clamp(p0.y + Math.sin(a) * d, 100, A.WORLD.h - 100);
           G.hazards.push({
             type: "meeting",
             x,
             y,
-            r: 74,
-            delay: 1.35,
+            r: hazardCfg.r,
+            delay: hazardCfg.delay,
             t: 0,
-            dmg: 16 * G.floor.dmgMul,
-            color: "#ff6b78",
+            dmg: hazardCfg.dmg * G.floor.dmgMul,
+            color: hazardCfg.color,
             source: "enemy",
-            label: "紧急会议"
+            label: hazardCfg.label,
+            icon: hazardCfg.icon
           });
         }
-        toast("收到三张会议邀请 · 快离开红圈", "warn");
+        toast(hazardCfg.toast, "warn");
       }
     }
   }
@@ -3503,21 +3632,21 @@
         }
       } else {
         ctx.globalAlpha = 0.2 + pct * 0.25;
-        ctx.fillStyle = h.type === "enemyExplosion" ? "#ff8a4c" : "#ff5d73";
+        ctx.fillStyle = h.type === "enemyExplosion" ? "#ff8a4c" : h.color || "#ff5d73";
         ctx.beginPath();
         ctx.arc(0, 0, h.r, 0, Math.PI * 2);
         ctx.fill();
         ctx.globalAlpha = 0.9;
-        ctx.strokeStyle = h.type === "enemyExplosion" ? "#ffcf5c" : "#ff8792";
+        ctx.strokeStyle = h.type === "enemyExplosion" ? "#ffcf5c" : h.color || "#ff8792";
         ctx.lineWidth = 2;
         ctx.beginPath();
         ctx.arc(0, 0, h.r, 0, Math.PI * 2);
         ctx.stroke();
         if (h.type !== "enemyExplosion") {
-          ctx.fillStyle = "#ffd7d9";
+          ctx.fillStyle = "#fff1e8";
           ctx.font = '12px "Ark Pixel", monospace';
           ctx.textAlign = "center";
-          ctx.fillText("会", 0, -4);
+          ctx.fillText(h.icon || "会", 0, -4);
         }
         ctx.globalAlpha = 0.5;
         ctx.beginPath();
@@ -3953,7 +4082,7 @@
       })),
       hazards: G.hazards.map((h) => ({
         type: h.type, x: Math.round(h.x), y: Math.round(h.y), r: h.r, t: Math.round(h.t * 100) / 100,
-        delay: h.delay, color: h.color, source: h.source, label: h.label, done: false
+        delay: h.delay, color: h.color, source: h.source, label: h.label, icon: h.icon, done: false
       })),
       boss: G.bossAlive && G.bossRef && !G.bossRef.dead ? {
         name: G.bossRef.name,
@@ -4066,7 +4195,7 @@
       x: t.x, y: t.y, angle: t.angle, life: t.life, maxLife: t.maxLife, flash: t.flash ? 0.1 : 0, born: t.born || 0
     }));
     G.hazards = (snap.hazards || []).map((h) => ({
-      type: h.type, x: h.x, y: h.y, r: h.r, t: h.t, delay: h.delay, color: h.color, source: h.source, label: h.label, done: false
+      type: h.type, x: h.x, y: h.y, r: h.r, t: h.t, delay: h.delay, color: h.color, source: h.source, label: h.label, icon: h.icon, done: false
     }));
     G.effects = [];
     G.particles = [];
@@ -4363,7 +4492,7 @@
       },
       spawnBoss() {
         const pt = spawnPoint(300, 400);
-        spawnEnemy("boss", pt.x, pt.y);
+        spawnEnemy((G.floor && G.floor.boss) || "boss", pt.x, pt.y);
       },
       ult() {
         if (!G.player) return;

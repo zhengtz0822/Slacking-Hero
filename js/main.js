@@ -68,7 +68,7 @@
           return;
         }
         if (demo === "victory") {
-          window.MOYU_GAME.debug.start(charId, 5);
+          window.MOYU_GAME.debug.start(charId, window.MOYU_DATA.FLOORS.length);
           window.MOYU_GAME.debug.winFloor();
           return;
         }
@@ -158,7 +158,8 @@
           const g = window.MOYU_GAME;
           const results = [];
           g.G.player.invuln = 1e9;
-          for (let f = 0; f < 5; f++) {
+          const floorCount = window.MOYU_DATA.FLOORS.length;
+          for (let f = 0; f < floorCount; f++) {
             g.debug.simulate(Number(params.get("sim") || 300), { move: true });
             results.push({
               floor: g.G.floor ? g.G.floor.id : null,
