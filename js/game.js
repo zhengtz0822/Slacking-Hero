@@ -5549,16 +5549,17 @@
     const sp = Math.hypot(p.vx, p.vy);
     ctx.save();
     ctx.translate(p.x, p.y);
-    // 车影 / 底盘蓝光
+    ctx.rotate(angle);
+    // 长条形车影和底盘光（车长 : 车宽约 2.3 : 1）
     ctx.globalAlpha = 0.4;
     ctx.fillStyle = "#05060c";
     ctx.beginPath();
-    ctx.ellipse(3, 8, 50, 21, angle, 0, Math.PI * 2);
+    ctx.ellipse(0, 3, 23, 50, 0, 0, Math.PI * 2);
     ctx.fill();
-    ctx.globalAlpha = 0.22;
+    ctx.globalAlpha = 0.2;
     ctx.fillStyle = "#6fa8ff";
     ctx.beginPath();
-    ctx.ellipse(0, 4, 42, 18, angle, 0, Math.PI * 2);
+    ctx.ellipse(0, 2, 18, 45, 0, 0, Math.PI * 2);
     ctx.fill();
     // 轮胎烟
     if (sp > 80) {
@@ -5566,139 +5567,137 @@
       for (let i = 0; i < 5; i++) {
         ctx.fillStyle = i % 2 ? "#c8e0ff" : "#ffffff";
         ctx.beginPath();
-        ctx.arc(-Math.cos(angle) * (28 + i * 13), -Math.sin(angle) * (28 + i * 13), 8 + i * 5, 0, Math.PI * 2);
+        ctx.arc(0, 42 + i * 13, 7 + i * 4, 0, Math.PI * 2);
         ctx.fill();
       }
     }
-    ctx.rotate(angle);
-    ctx.scale(1.08, 1.08);
     // 车灯前光
     ctx.globalAlpha = 0.12;
     ctx.fillStyle = "#dcecff";
     ctx.beginPath();
-    ctx.moveTo(-30, -31);
-    ctx.lineTo(-62, -58);
-    ctx.lineTo(-54, -30);
+    ctx.moveTo(-16, -43);
+    ctx.lineTo(-34, -78);
+    ctx.lineTo(-27, -42);
     ctx.closePath();
     ctx.fill();
     ctx.beginPath();
-    ctx.moveTo(30, -31);
-    ctx.lineTo(62, -58);
-    ctx.lineTo(54, -30);
+    ctx.moveTo(16, -43);
+    ctx.lineTo(34, -78);
+    ctx.lineTo(27, -42);
     ctx.closePath();
     ctx.fill();
 
-    // 车身轮廓
+    // 车身轮廓：车头 -46，车尾 +46，车宽 40
     ctx.globalAlpha = 1;
     ctx.fillStyle = "#0b0c14";
     ctx.beginPath();
-    ctx.moveTo(-28, -34);
-    ctx.quadraticCurveTo(-38, -28, -39, -12);
-    ctx.lineTo(-39, 17);
-    ctx.quadraticCurveTo(-38, 29, -28, 33);
-    ctx.lineTo(28, 33);
-    ctx.quadraticCurveTo(38, 29, 39, 17);
-    ctx.lineTo(39, -12);
-    ctx.quadraticCurveTo(38, -28, 28, -34);
+    ctx.moveTo(-16, -47);
+    ctx.quadraticCurveTo(-21, -42, -21, -31);
+    ctx.lineTo(-21, 31);
+    ctx.quadraticCurveTo(-21, 42, -16, 47);
+    ctx.lineTo(16, 47);
+    ctx.quadraticCurveTo(21, 42, 21, 31);
+    ctx.lineTo(21, -31);
+    ctx.quadraticCurveTo(21, -42, 16, -47);
     ctx.closePath();
     ctx.fill();
     // 白色车漆
     ctx.fillStyle = "#f2f4f7";
     ctx.beginPath();
-    ctx.moveTo(-25, -31);
-    ctx.quadraticCurveTo(-34, -25, -35, -11);
-    ctx.lineTo(-35, 16);
-    ctx.quadraticCurveTo(-34, 26, -25, 30);
-    ctx.lineTo(25, 30);
-    ctx.quadraticCurveTo(34, 26, 35, 16);
-    ctx.lineTo(35, -11);
-    ctx.quadraticCurveTo(34, -25, 25, -31);
+    ctx.moveTo(-13, -44);
+    ctx.quadraticCurveTo(-18, -39, -18, -30);
+    ctx.lineTo(-18, 30);
+    ctx.quadraticCurveTo(-18, 40, -13, 44);
+    ctx.lineTo(13, 44);
+    ctx.quadraticCurveTo(18, 40, 18, 30);
+    ctx.lineTo(18, -30);
+    ctx.quadraticCurveTo(18, -39, 13, -44);
     ctx.closePath();
     ctx.fill();
-    // 引擎盖阴影 / 侧面高光
-    ctx.fillStyle = "#dce2ea";
-    ctx.fillRect(-28, -29, 56, 3);
-    ctx.fillStyle = "#ffffff";
-    ctx.fillRect(-30, -22, 2, 34);
+    // 引擎盖 / 车顶 / 后备箱分缝
+    ctx.strokeStyle = "#cfd7e2";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(-16, -26);
+    ctx.lineTo(16, -26);
+    ctx.moveTo(-15, 24);
+    ctx.lineTo(15, 24);
+    ctx.stroke();
     // 黑色前唇 / 侧裙 / 后扩散
     ctx.fillStyle = "#1e2430";
-    ctx.fillRect(-34, 26, 68, 5);
-    ctx.fillRect(-35, 10, 3, 15);
-    ctx.fillRect(32, 10, 3, 15);
-    // 车顶 / 座舱
+    ctx.fillRect(-18, -47, 36, 4);
+    ctx.fillRect(-19, -4, 3, 30);
+    ctx.fillRect(16, -4, 3, 30);
+    ctx.fillRect(-18, 44, 36, 4);
+    // 座舱
     ctx.fillStyle = "#c9d2de";
     ctx.beginPath();
-    ctx.moveTo(-19, -8);
-    ctx.lineTo(19, -8);
-    ctx.lineTo(23, 19);
-    ctx.lineTo(-23, 19);
+    ctx.moveTo(-14, -18);
+    ctx.lineTo(14, -18);
+    ctx.lineTo(16, 20);
+    ctx.lineTo(-16, 20);
     ctx.closePath();
     ctx.fill();
     // 前挡风
     ctx.fillStyle = "#1a2738";
     ctx.beginPath();
-    ctx.moveTo(-16, -6);
-    ctx.lineTo(16, -6);
-    ctx.lineTo(20, 5);
-    ctx.lineTo(-20, 5);
+    ctx.moveTo(-12, -16);
+    ctx.lineTo(12, -16);
+    ctx.lineTo(15, -3);
+    ctx.lineTo(-15, -3);
     ctx.closePath();
     ctx.fill();
     // 后窗
     ctx.fillStyle = "#223044";
     ctx.beginPath();
-    ctx.moveTo(-20, 9);
-    ctx.lineTo(20, 9);
-    ctx.lineTo(17, 19);
-    ctx.lineTo(-17, 19);
+    ctx.moveTo(-15, 1);
+    ctx.lineTo(15, 1);
+    ctx.lineTo(12, 17);
+    ctx.lineTo(-12, 17);
     ctx.closePath();
     ctx.fill();
     // 车顶高光
     ctx.fillStyle = "#f7f9fc";
-    ctx.fillRect(-14, 6, 28, 1);
-    // 轮子
+    ctx.fillRect(-11, -2, 22, 1);
+    // 轮子（前后各两只，长轴沿车身方向）
     ctx.fillStyle = "#06070c";
-    ctx.beginPath();
-    ctx.ellipse(-37, -19, 6, 10, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.beginPath();
-    ctx.ellipse(37, -19, 6, 10, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.beginPath();
-    ctx.ellipse(-37, 18, 6, 10, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.beginPath();
-    ctx.ellipse(37, 18, 6, 10, 0, 0, Math.PI * 2);
-    ctx.fill();
+    for (const wx of [-22, 22]) {
+      for (const wy of [-27, 25]) {
+        ctx.beginPath();
+        ctx.ellipse(wx, wy, 4.5, 9, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
     // 轮毂
     ctx.fillStyle = "#6d7583";
-    ctx.fillRect(-39, -21, 4, 4);
-    ctx.fillRect(35, -21, 4, 4);
-    ctx.fillRect(-39, 17, 4, 4);
-    ctx.fillRect(35, 17, 4, 4);
+    for (const wx of [-22, 22]) {
+      for (const wy of [-27, 25]) {
+        ctx.fillRect(wx - 2, wy - 2, 4, 4);
+      }
+    }
     // 后视镜
     ctx.fillStyle = "#111827";
-    ctx.fillRect(-43, -10, 5, 4);
-    ctx.fillRect(38, -10, 5, 4);
+    ctx.fillRect(-25, -14, 4, 3);
+    ctx.fillRect(21, -14, 4, 3);
     // 大灯 / 尾灯
     ctx.fillStyle = "#e8f4ff";
-    ctx.fillRect(-27, -32, 13, 3);
-    ctx.fillRect(14, -32, 13, 3);
+    ctx.fillRect(-15, -45, 10, 3);
+    ctx.fillRect(5, -45, 10, 3);
     ctx.fillStyle = "#ff4a5a";
-    ctx.fillRect(-27, 29, 14, 3);
-    ctx.fillRect(13, 29, 14, 3);
+    ctx.fillRect(-15, 42, 10, 3);
+    ctx.fillRect(5, 42, 10, 3);
     // 蓝色车标
     ctx.fillStyle = "#2f6bff";
-    ctx.fillRect(-5, -27, 10, 5);
+    ctx.fillRect(-4, -41, 8, 4);
     ctx.fillStyle = "#ffffff";
-    ctx.fillRect(-1, -26, 2, 1);
-    ctx.fillRect(-3, -25, 6, 1);
-    // 车牌
+    ctx.fillRect(-1, -40, 2, 1);
+    // 车牌「准点下班」
     ctx.fillStyle = "#1b54b8";
-    ctx.fillRect(-17, 22, 34, 6);
+    ctx.fillRect(-14, 34, 28, 6);
     ctx.fillStyle = "#ffffff";
-    ctx.font = '6px "Ark Pixel", monospace';
+    ctx.font = '5px "Ark Pixel", monospace';
     ctx.textAlign = "center";
-    ctx.fillText("准点下班", 0, 27);
+    ctx.fillText("准点下班", 0, 39);
     // 速度线
     if (sp > 120) {
       ctx.globalAlpha = 0.4;
@@ -5706,8 +5705,8 @@
       ctx.lineWidth = 1;
       for (let i = 0; i < 4; i++) {
         ctx.beginPath();
-        ctx.moveTo(-56 - i * 12, -16 + i * 10);
-        ctx.lineTo(-40 - i * 8, -16 + i * 10);
+        ctx.moveTo(-30 - i * 9, 30 + i * 5);
+        ctx.lineTo(-22 - i * 6, 30 + i * 5);
         ctx.stroke();
       }
     }
