@@ -241,6 +241,11 @@
       tone("square", 520, 700, 0.05, 0.028, t);
       tone("square", 700, 980, 0.045, 0.02, t + 0.035);
     },
+    highlight(t) {
+      tone("square", 660, 880, 0.08, 0.04, t);
+      tone("square", 990, 1320, 0.1, 0.03, t + 0.06);
+      noise(t, 0.18, 0.025, 1600, "highpass");
+    },
     car(t) {
       tone("sawtooth", 95, 180, 0.5, 0.12, t);
       tone("square", 620, 620, 0.12, 0.05, t + 0.05);

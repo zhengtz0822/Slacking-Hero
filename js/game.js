@@ -166,6 +166,7 @@
     combo: 0,
     comboTimer: 0,
     maxCombo: 0,
+    highlight: null,
     floorKills: 0,
     floorTime: 0,
     damageDealt: 0,
@@ -379,6 +380,10 @@
     const dt = dtReal * G.settings.speed;
     G.floorTime += dtReal;
     G.run.runTime += dtReal;
+    if (G.highlight) {
+      G.highlight.t += dtReal;
+      if (G.highlight.t >= G.highlight.dur) G.highlight = null;
+    }
     G.hudTimer += dtReal;
 
     updatePlayer(dt);
@@ -623,6 +628,12 @@
       chainStep: 0,
       overtimeStacks: 0,
       overtimeTimer: 25,
+      highlightCd: 0,
+      highlightKills: 0,
+      highlightShots: 0,
+      highlightTimer: 24,
+      highlightLai3: false,
+      highlightLai10: false,
       orbitNodes: [],
       authorUsed: false,
       carAngle: 0,
@@ -842,6 +853,7 @@
     G.bossSpawned = false;
     G.bossAlive = false;
     G.bossRef = null;
+    G.highlight = null;
     G.pausedFrom = null;
     G.nextCheckpoint = null;
     G.pendingLevelUps = 0;
@@ -868,6 +880,12 @@
       pl.chainStep = 0;
       pl.overtimeStacks = 0;
       pl.overtimeTimer = 25;
+      pl.highlightCd = 0;
+      pl.highlightKills = 0;
+      pl.highlightShots = 0;
+      pl.highlightTimer = 24;
+      pl.highlightLai3 = false;
+      pl.highlightLai10 = false;
       pl.orbitNodes = [];
       pl.authorUsed = false;
       pl.carAngle = 0;
@@ -1216,6 +1234,14 @@
           p.overtimeStacks = (p.overtimeStacks || 0) + 1;
           addDamageText(p.x, p.y - 36, "加班 x" + p.overtimeStacks, "#ffcf5c", 1);
           G.effects.push({ type: "ultRing", x: p.x, y: p.y, life: 0.35, max: 0.35, color: "#ff6b4a", r: 55 });
+          if (p.overtimeStacks === 3 && !p.highlightLai3) {
+            p.highlightLai3 = true;
+            fireHighlight(p, "lai");
+          }
+          if (p.overtimeStacks === 10 && !p.highlightLai10) {
+            p.highlightLai10 = true;
+            fireHighlight(p, "lai");
+          }
         }
       }
     }
@@ -1228,6 +1254,7 @@
       }
     }
     if (G.run.charId === "zhu") updateOrbitNodes(p, dt);
+    updateHighlightTimers(p, dt);
     // 天翼觉醒：老婆查岗
     if (s.awake && G.run.charId === "tian") {
       p.wifeTimer = (p.wifeTimer == null ? 15 : p.wifeTimer) - dt;
@@ -1366,6 +1393,107 @@
           });
           n.flash = 0.12;
         }
+      }
+    }
+  }
+
+  const HIGHLIGHTS = {
+    yi: { name: "一页定稿", color: "#ffcf5c", cd: 12, radius: 250, mult: 0.8, slow: 1.0 },
+    rui: { name: "全栈并发", color: "#ff9868", cd: 10, radius: 260, mult: 0.6 },
+    ji: { name: "自动化阅兵", color: "#7ee0d5", cd: 16, radius: 300, mult: 0.5 },
+    peng: { name: "大哥到场", color: "#ffd166", cd: 18, radius: 280, mult: 0.6, slow: 1.2 },
+    bin: { name: "胸肌格挡", color: "#ff9b6b", cd: 12, radius: 190, mult: 0.4, push: 60 },
+    tian: { name: "智能体蜂群", color: "#b388ff", cd: 16, radius: 300, mult: 0.5, slow: 0.8 },
+    jie: { name: "一米线", color: "#7ee0a8", cd: 14, radius: 230, mult: 0.3, push: 70 },
+    lai: { name: "凌晨三点", color: "#ff6b4a", cd: 10, radius: 260, mult: 0.6, burn: 3 },
+    zhu: { name: "准点下班", color: "#c8e0ff", cd: 12, radius: 250, mult: 0.8 }
+  };
+
+  function fireHighlight(p, key) {
+    const h = HIGHLIGHTS[key];
+    if (!p || p.downed || !h || p.highlightCd > 0) return false;
+    p.highlightCd = h.cd;
+    G.highlight = { name: h.name, color: h.color, t: 0, dur: 1.35 };
+    G.cam.shake = Math.max(G.cam.shake, 8);
+    G.effects.push({ type: "ultRing", x: p.x, y: p.y, life: 0.65, max: 0.65, color: h.color, r: h.radius * 0.7 });
+    spawnBurst(p.x, p.y - 10, h.color, 26, 220, 4);
+    if (window.MOYU_AUDIO) window.MOYU_AUDIO.sfx("highlight");
+    let n = 0;
+    for (const e of G.enemies) {
+      if (e.dead || dist(e.x, e.y, p.x, p.y) > h.radius + e.r) continue;
+      let dmg = p.stats.damage * h.mult * Math.max(0.45, 1 - n * 0.07);
+      if (e.boss) dmg = Math.min(dmg, p.stats.damage * 1.5);
+      hurtEnemy(e, dmg, { color: h.color });
+      if (h.slow) e.slow = Math.max(e.slow || 0, h.slow);
+      if (h.burn) {
+        e.burnTimer = Math.max(e.burnTimer || 0, h.burn);
+        e.burnDps = Math.max(e.burnDps || 0, p.stats.damage * 0.25);
+      }
+      if (h.push) {
+        const kd = dist(e.x, e.y, p.x, p.y) || 1;
+        e.x = clamp(e.x + ((e.x - p.x) / kd) * h.push, 50, A.WORLD.w - 50);
+        e.y = clamp(e.y + ((e.y - p.y) / kd) * h.push, 50, A.WORLD.h - 50);
+      }
+      n++;
+    }
+    if (key === "yi") {
+      G.effects.push({ type: "highlightPage", x: p.x, y: p.y, life: 0.7, max: 0.7, color: "#ffcf5c" });
+    } else if (key === "rui") {
+      for (let i = 0; i < 3; i++) {
+        const a = (i / 3) * Math.PI * 2 + G.time;
+        G.effects.push({ type: "afterimage", x: p.x + Math.cos(a) * 36, y: p.y + Math.sin(a) * 20, life: 0.35, max: 0.35, facing: p.facing });
+      }
+      for (const e of nearestEnemies(p.x, p.y, 380, 3)) {
+        G.effects.push({ type: "zhuBeam", x: p.x, y: p.y, x2: e.x, y2: e.y, color: "#ff9868", life: 0.22, max: 0.22 });
+      }
+    } else if (key === "ji") {
+      const targets = nearestEnemies(p.x, p.y, 480, 4);
+      for (let i = 0; i < G.turrets.length; i++) {
+        const t = G.turrets[i];
+        const e = targets[i % Math.max(1, targets.length)];
+        if (e) G.effects.push({ type: "zhuBeam", x: t.x, y: t.y - 12, x2: e.x, y2: e.y, color: "#7ee0d5", life: 0.28, max: 0.28 });
+      }
+    } else if (key === "bin") {
+      G.effects.push({ type: "highlightB", x: p.x, y: p.y, life: 0.65, max: 0.65, color: "#ff9b6b" });
+    } else if (key === "tian") {
+      for (const e of nearestEnemies(p.x, p.y, 420, 4)) {
+        G.effects.push({ type: "tianBeam", x: p.x, y: p.y, x2: e.x, y2: e.y, color: "#b388ff", life: 0.25, max: 0.25 });
+      }
+    } else if (key === "jie") {
+      G.enemyBullets = G.enemyBullets.filter((b) => dist(b.x, b.y, p.x, p.y) > h.radius);
+      G.effects.push({ type: "ultRing", x: p.x, y: p.y, life: 0.55, max: 0.55, color: "#7ee0a8", r: h.radius });
+    } else if (key === "lai") {
+      G.effects.push({ type: "highlightClock", x: p.x, y: p.y, life: 0.8, max: 0.8, color: "#ff6b4a" });
+    } else if (key === "zhu") {
+      G.effects.push({ type: "highlightStamp", x: p.x, y: p.y, life: 0.8, max: 0.8, color: "#c8e0ff" });
+    }
+    return true;
+  }
+
+  function nearestEnemies(x, y, radius, count) {
+    const out = [];
+    for (const e of G.enemies) {
+      if (e.dead) continue;
+      const d = dist(e.x, e.y, x, y);
+      if (d <= radius) out.push({ e, d });
+    }
+    out.sort((a, b) => a.d - b.d);
+    return out.slice(0, count).map((o) => o.e);
+  }
+
+  function updateHighlightTimers(p, dt) {
+    p.highlightCd = Math.max(0, (p.highlightCd || 0) - dt);
+    if (p.charId === "ji") {
+      p.highlightTimer = (p.highlightTimer == null ? 24 : p.highlightTimer) - dt;
+      if (p.highlightTimer <= 0) {
+        p.highlightTimer = 30;
+        fireHighlight(p, "ji");
+      }
+    } else if (p.charId === "tian") {
+      p.highlightTimer = (p.highlightTimer == null ? 24 : p.highlightTimer) - dt;
+      if (p.highlightTimer <= 0) {
+        p.highlightTimer = 26;
+        fireHighlight(p, "tian");
       }
     }
   }
@@ -1604,6 +1732,13 @@
       p.attackTimer = s.attackInterval;
       // small recoil puff
       spawnBurst(p.x + Math.cos(baseAng) * 18, p.y + Math.sin(baseAng) * 18 - 6, "#e7bd62", 3, 50, 2);
+    }
+    if (p.charId === "rui") {
+      p.highlightShots = (p.highlightShots || 0) + 1;
+      if (p.highlightShots >= 15) {
+        p.highlightShots = 0;
+        fireHighlight(p, "rui");
+      }
     }
     if (window.MOYU_AUDIO) {
       window.MOYU_AUDIO.sfx(
@@ -1965,6 +2100,7 @@
         y: p.y
       };
       toast("大哥救我 · 二把手降临", "gold");
+      fireHighlight(p, "peng");
     } else if (G.run.charId === "bin") {
       p.ult = {
         type: "bin",
@@ -2010,6 +2146,7 @@
         y: p.y
       };
       toast("杰哥不要 · 保持社交距离", "gold");
+      fireHighlight(p, "jie");
     } else if (G.run.charId === "lai") {
       p.ult = {
         type: "lai",
@@ -2437,6 +2574,7 @@
         G.effects.push({ type: "ultRing", x: p.x, y: p.y, life: 1.0, max: 1.0, color: "#c8e0ff", r: rr });
         spawnBurst(p.x, p.y, "#c8e0ff", 44, 340, 5);
         G.cam.shake = 14;
+        fireHighlight(p, "zhu");
         p.ult = null;
         p.carAngle = 0;
         if (window.MOYU_AUDIO) window.MOYU_AUDIO.sfx("ultEnd");
@@ -3115,6 +3253,14 @@
       G.combo++;
       G.comboTimer = 3.2;
       G.maxCombo = Math.max(G.maxCombo, G.combo);
+      const hp = G.player;
+      if (hp && hp.charId === "yi") {
+        hp.highlightKills = (hp.highlightKills || 0) + 1;
+        if (hp.highlightKills >= 20) {
+          hp.highlightKills = 1;
+          fireHighlight(hp, "yi");
+        }
+      }
     }
     const isElite = e.elite;
     const isBoss = e.boss;
@@ -3242,6 +3388,7 @@
     if (p.ult && p.ult.type === "bin") dmg *= p.ult.guard || 0.7;
     if (p.ult && p.ult.type === "jie") dmg *= p.ult.guard || 0.6;
     if (p.ult && p.ult.type === "zhu") dmg *= 0.2;
+    if (p.charId === "bin" && p.ult && p.ult.type === "bin") fireHighlight(p, "bin");
     if (G.run.charId === "lai" && s.awake && p.overtimeStacks) {
       dmg *= 1 - Math.min(0.075, p.overtimeStacks * 0.005);
     }
@@ -3250,6 +3397,7 @@
       p.shield -= absorbed;
       dmg -= absorbed;
       addDamageText(p.x, p.y - 26, "盾 -" + Math.round(absorbed), "#6fa8ff", 1);
+      if (p.charId === "bin" && absorbed > 0) fireHighlight(p, "bin");
       if (p.shield <= 0) spawnBurst(p.x, p.y, "#6fa8ff", 10, 100, 2);
     }
     if (dmg <= 0) {
@@ -4252,6 +4400,7 @@
 
     // soft darkness at edges of world
     ctx.restore();
+    drawHighlightBanner(ctx);
 
     // screen space: damage vignette / low hp
     if (G.player.hp / G.player.maxHp < 0.3) {
@@ -4934,6 +5083,69 @@
         ctx.beginPath();
         ctx.arc(e.x, e.y, e.r + pct * 30, 0, Math.PI * 2);
         ctx.stroke();
+        ctx.restore();
+      } else if (e.type === "highlightPage") {
+        ctx.save();
+        ctx.translate(e.x, e.y - 10);
+        ctx.rotate(-0.12 + (1 - e.life / e.max) * 0.1);
+        ctx.globalAlpha = Math.min(1, e.life / e.max * 1.5);
+        A.R(ctx, -70, -44, 140, 88, "#0b0c14");
+        A.R(ctx, -67, -41, 134, 82, "#f2e8d1");
+        A.R(ctx, -60, -33, 120, 3, "#c8bda4");
+        A.R(ctx, -60, -24, 90, 2, "#c8bda4");
+        A.R(ctx, -60, -16, 104, 2, "#c8bda4");
+        A.R(ctx, -60, -8, 72, 2, "#c8bda4");
+        ctx.globalAlpha = 0.9;
+        ctx.strokeStyle = "#c44550";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(52, 26, 22, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = "#c44550";
+        ctx.font = '10px "Ark Pixel", monospace';
+        ctx.textAlign = "center";
+        ctx.fillText("已阅", 52, 30);
+        ctx.restore();
+      } else if (e.type === "highlightB") {
+        ctx.save();
+        ctx.translate(e.x, e.y - 20);
+        ctx.globalAlpha = Math.min(1, e.life / e.max * 1.4);
+        ctx.strokeStyle = "#ff9b6b";
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(0, 0, 42 + (1 - e.life / e.max) * 28, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = "#ffcf5c";
+        ctx.font = '34px "Ark Pixel", monospace';
+        ctx.textAlign = "center";
+        ctx.fillText("B", 0, 12);
+        ctx.restore();
+      } else if (e.type === "highlightClock") {
+        ctx.save();
+        ctx.translate(e.x, e.y - 46);
+        ctx.globalAlpha = Math.min(1, e.life / e.max * 1.4);
+        ctx.fillStyle = "#ff6b4a";
+        ctx.font = '14px "Ark Pixel", monospace';
+        ctx.textAlign = "center";
+        ctx.fillText("03:00", 0, 0);
+        ctx.globalAlpha = 0.4;
+        ctx.strokeStyle = "#ffcf5c";
+        ctx.beginPath();
+        ctx.arc(0, -6, 30, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      } else if (e.type === "highlightStamp") {
+        ctx.save();
+        ctx.translate(e.x, e.y - 24);
+        ctx.globalAlpha = Math.min(1, e.life / e.max * 1.5);
+        ctx.rotate(-0.08);
+        ctx.strokeStyle = "#c8e0ff";
+        ctx.lineWidth = 3;
+        ctx.strokeRect(-40, -18, 80, 36);
+        ctx.fillStyle = "#c8e0ff";
+        ctx.font = '18px "Ark Pixel", monospace';
+        ctx.textAlign = "center";
+        ctx.fillText("下班", 0, 6);
         ctx.restore();
       } else if (e.type === "tireFire") {
         ctx.save();
@@ -5882,6 +6094,44 @@
     ctx.restore();
   }
 
+  function drawHighlightBanner(ctx) {
+    const h = G.highlight;
+    if (!h) return;
+    const a = Math.min(1, h.t * 8, (h.dur - h.t) * 4);
+    if (a <= 0) return;
+    const w = Math.min(680, G.vw * 0.62);
+    const x = G.vw / 2;
+    const y = G.vh * 0.245;
+    ctx.save();
+    ctx.globalAlpha = a;
+    ctx.fillStyle = "rgba(5,7,14,.78)";
+    ctx.fillRect(x - w / 2, y - 50, w, 108);
+    ctx.globalAlpha = a * 0.9;
+    ctx.strokeStyle = h.color;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(x - w / 2 + 18, y - 50);
+    ctx.lineTo(x + w / 2 - 18, y - 44);
+    ctx.moveTo(x - w / 2 + 18, y + 58);
+    ctx.lineTo(x + w / 2 - 18, y + 48);
+    ctx.stroke();
+    ctx.globalAlpha = a;
+    ctx.textAlign = "center";
+    ctx.font = '11px "Ark Pixel", monospace';
+    ctx.fillStyle = h.color;
+    ctx.fillText("SIGNATURE MOMENT", x, y - 22);
+    ctx.font = '40px "Ark Pixel", monospace';
+    ctx.lineWidth = 5;
+    ctx.strokeStyle = "#05060c";
+    ctx.strokeText(h.name, x, y + 31);
+    ctx.fillStyle = "#fff8e6";
+    ctx.fillText(h.name, x, y + 30);
+    ctx.font = '10px "Ark Pixel", monospace';
+    ctx.fillStyle = h.color;
+    ctx.fillText("高光时刻", x, y + 48);
+    ctx.restore();
+  }
+
   function drawParticles(ctx) {
     for (const p of G.particles) {
       const a = clamp(p.life / p.max, 0, 1);
@@ -6439,6 +6689,12 @@
       },
       kill(e) {
         if (e) killEnemy(e);
+      },
+      highlight(key) {
+        return fireHighlight(G.player, key);
+      },
+      hurtSelf(dmg) {
+        if (G.player) hurtPlayer(dmg || 20, null);
       },
       ult() {
         if (!G.player) return;
