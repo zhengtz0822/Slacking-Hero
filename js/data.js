@@ -574,7 +574,9 @@
     ultimate: "必杀强化",
     passive: "岗位被动",
     survival: "生存技巧",
-    general: "通用摸鱼"
+    general: "通用摸鱼",
+    gear: "工位外设",
+    exclusive: "专属武器"
   };
 
   /* mods(l) returns the *cumulative* bonus at card level l */
@@ -1441,6 +1443,165 @@
       flavor: "把老板管理好，比把代码写好重要。",
       desc: "伤害 <b>+8%</b>，受到伤害 <b>-3%</b>。",
       mods: (l) => ({ dmgPct: 0.08 * l, drPct: 0.03 * l })
+    }
+  ];
+
+  const GEAR_SETS = {
+    esports: {
+      name: "电竞套",
+      color: "#ff6b78",
+      two: { aspdPct: 0.08 },
+      three: { critMult: 0.15, gearProc: "esports" },
+      twoDesc: "攻速 +8%",
+      threeDesc: "暴击伤害 +15%，每第 8 次攻击追加一次电竞赛场冲击"
+    },
+    efficiency: {
+      name: "效率套",
+      color: "#7ee0d5",
+      two: { dmgPct: 0.06 },
+      three: { areaPct: 0.1, gearProc: "efficiency" },
+      twoDesc: "伤害 +6%",
+      threeDesc: "范围 +10%，每第 10 次攻击触发一次效率爆发"
+    },
+    wellness: {
+      name: "养生套",
+      color: "#7ee0a8",
+      two: { maxHp: 18 },
+      three: { regen: 0.3, drPct: 0.03, gearProc: "wellness" },
+      twoDesc: "最大生命 +18",
+      threeDesc: "回复 +0.3/秒、减伤 +3%，低血量时自动喝枸杞茶"
+    }
+  };
+
+  const GEAR_CARDS = [
+    {
+      id: "gear_kb_esports", owner: "all", name: "机械键盘·青轴", icon: "键",
+      type: "gear", rarity: "rare", max: 1, gear: true, slot: "keyboard", set: "esports",
+      flavor: "声音越大，输出越高。同事的痛苦就是你的攻速。",
+      desc: "攻击速度 <b>+10%</b>，暴击率 <b>+3%</b>。",
+      mods: () => ({ aspdPct: 0.1, crit: 0.03 })
+    },
+    {
+      id: "gear_kb_efficiency", owner: "all", name: "静音键盘·效率", icon: "⌨",
+      type: "gear", rarity: "rare", max: 1, gear: true, slot: "keyboard", set: "efficiency",
+      flavor: "没有咔哒声，只有进度条在走。",
+      desc: "伤害 <b>+8%</b>，范围 <b>+5%</b>。",
+      mods: () => ({ dmgPct: 0.08, areaPct: 0.05 })
+    },
+    {
+      id: "gear_kb_wellness", owner: "all", name: "人体工学键盘", icon: "手",
+      type: "gear", rarity: "rare", max: 1, gear: true, slot: "keyboard", set: "wellness",
+      flavor: "手腕不疼了，班还是要加。",
+      desc: "最大生命 <b>+16</b>，受到伤害 <b>-2%</b>。",
+      mods: () => ({ maxHp: 16, drPct: 0.02 })
+    },
+    {
+      id: "gear_ms_esports", owner: "all", name: "电竞鼠标·轻量", icon: "鼠",
+      type: "gear", rarity: "rare", max: 1, gear: true, slot: "mouse", set: "esports",
+      flavor: "DPI 拉到最高，责任甩得最远。",
+      desc: "暴击率 <b>+5%</b>，弹道速度 <b>+10%</b>。",
+      mods: () => ({ crit: 0.05, projSpeedPct: 0.1 })
+    },
+    {
+      id: "gear_ms_efficiency", owner: "all", name: "轨迹球鼠标", icon: "球",
+      type: "gear", rarity: "rare", max: 1, gear: true, slot: "mouse", set: "efficiency",
+      flavor: "手腕不动，光标自己找到需求。",
+      desc: "伤害 <b>+7%</b>，弹道体积 <b>+8%</b>。",
+      mods: () => ({ dmgPct: 0.07, projSizePct: 0.08 })
+    },
+    {
+      id: "gear_ms_wellness", owner: "all", name: "垂直鼠标", icon: "握",
+      type: "gear", rarity: "rare", max: 1, gear: true, slot: "mouse", set: "wellness",
+      flavor: "医生说这样握不伤手腕，领导说这样握不伤 KPI。",
+      desc: "最大生命 <b>+14</b>，每秒回复 <b>+0.2</b>。",
+      mods: () => ({ maxHp: 14, regen: 0.2 })
+    },
+    {
+      id: "gear_hs_esports", owner: "all", name: "电竞耳机·7.1", icon: "耳",
+      type: "gear", rarity: "rare", max: 1, gear: true, slot: "headset", set: "esports",
+      flavor: "听声辨位，主要是听领导的脚步声。",
+      desc: "攻击速度 <b>+8%</b>，暴击伤害 <b>+10%</b>。",
+      mods: () => ({ aspdPct: 0.08, critMult: 0.1 })
+    },
+    {
+      id: "gear_hs_efficiency", owner: "all", name: "降噪耳机", icon: "静",
+      type: "gear", rarity: "rare", max: 1, gear: true, slot: "headset", set: "efficiency",
+      flavor: "世界安静了，需求还在。",
+      desc: "范围 <b>+8%</b>，必杀充能 <b>+8%</b>。",
+      mods: () => ({ areaPct: 0.08, ultChargePct: 0.08 })
+    },
+    {
+      id: "gear_hs_wellness", owner: "all", name: "白噪音耳机", icon: "眠",
+      type: "gear", rarity: "rare", max: 1, gear: true, slot: "headset", set: "wellness",
+      flavor: "雨声、海浪、下班打卡声。",
+      desc: "受到伤害 <b>-3%</b>，每秒回复 <b>+0.25</b>。",
+      mods: () => ({ drPct: 0.03, regen: 0.25 })
+    }
+  ];
+
+  const WEAPON_CARDS = [
+    {
+      id: "ex_weapon_yi", owner: "yi", name: "流程手册·终版", icon: "终",
+      type: "exclusive", rarity: "legend", max: 1, weapon: true,
+      flavor: "这一版，不会再改了。",
+      desc: "手册分裂概率 <b>+25%</b>，穿透 <b>+1</b>，伤害 <b>+10%</b>。",
+      mods: () => ({ paperSplitChance: 0.25, pierce: 1, dmgPct: 0.1 })
+    },
+    {
+      id: "ex_weapon_rui", owner: "rui", name: "需求便签·终版", icon: "终",
+      type: "exclusive", rarity: "legend", max: 1, weapon: true,
+      flavor: "最后一张便签，写着“上线”。",
+      desc: "弹道 <b>+1</b>，裂变概率 <b>+20%</b>。",
+      mods: () => ({ projectiles: 1, noteSplitChance: 0.2 })
+    },
+    {
+      id: "ex_weapon_ji", owner: "ji", name: "自动化扳手·终版", icon: "终",
+      type: "exclusive", rarity: "legend", max: 1, weapon: true,
+      flavor: "拧紧最后一颗螺丝，然后下班。",
+      desc: "炮台上限 <b>+1</b>，炮台伤害 <b>+20%</b>。",
+      mods: () => ({ turretMax: 1, turretDmgPct: 0.2 })
+    },
+    {
+      id: "ex_weapon_peng", owner: "peng", name: "督办令·终版", icon: "终",
+      type: "exclusive", rarity: "legend", max: 1, weapon: true,
+      flavor: "这次不是督办，是通知。",
+      desc: "督办标记持续 <b>+1 秒</b>，标记增伤 <b>+8%</b>。",
+      mods: () => ({ markDuration: 1, markBonus: 0.08 })
+    },
+    {
+      id: "ex_weapon_bin", owner: "bin", name: "new Object·终版", icon: "终",
+      type: "exclusive", rarity: "legend", max: 1, weapon: true,
+      flavor: "new 到最后，还是要 GC。",
+      desc: "弹射 <b>+1</b>，伤害 <b>+10%</b>。",
+      mods: () => ({ bounce: 1, dmgPct: 0.1 })
+    },
+    {
+      id: "ex_weapon_tian", owner: "tian", name: "推荐模型·终版", icon: "终",
+      type: "exclusive", rarity: "legend", max: 1, weapon: true,
+      flavor: "模型终于不推荐加班了。",
+      desc: "智能体 <b>+1</b>，画像范围 <b>+15%</b>。",
+      mods: () => ({ agentCount: 1, profileRadiusPct: 0.15 })
+    },
+    {
+      id: "ex_weapon_jie", owner: "jie", name: "一条龙·终版", icon: "终",
+      type: "exclusive", rarity: "legend", max: 1, weapon: true,
+      flavor: "需求、开发、测试、上线，一个人全包。",
+      desc: "上线交付伤害 <b>+20%</b>，伤害 <b>+8%</b>。",
+      mods: () => ({ deliverPower: 0.2, dmgPct: 0.08 })
+    },
+    {
+      id: "ex_weapon_lai", owner: "lai", name: "辣条·终版", icon: "终",
+      type: "exclusive", rarity: "legend", max: 1, weapon: true,
+      flavor: "最后一包辣条，留给通宵。",
+      desc: "灼烧伤害 <b>+25%</b>，灼烧持续 <b>+1 秒</b>。",
+      mods: () => ({ burnPowerPct: 0.25, burnDuration: 1 })
+    },
+    {
+      id: "ex_weapon_zhu", owner: "zhu", name: "架构蓝图·终版", icon: "终",
+      type: "exclusive", rarity: "legend", max: 1, weapon: true,
+      flavor: "这张图，终于不用再改了。",
+      desc: "星环节点 <b>+1</b>，调用链传导 <b>+20%</b>。",
+      mods: () => ({ orbCount: 1, archPower: 0.2 })
     }
   ];
 
@@ -2448,10 +2609,15 @@
     "据说那天之后，<br />公司的打印机再也没卡过纸，<br />部门经理也开始准点走了。"
   ];
 
+  const ALL_CARDS = CARDS.concat(GEAR_CARDS, WEAPON_CARDS);
+
   window.MOYU_DATA = {
     RARITY,
     CHARS,
-    CARDS,
+    CARDS: ALL_CARDS,
+    GEAR_CARDS,
+    WEAPON_CARDS,
+    GEAR_SETS,
     FALLBACK_CARD,
     CARD_OWNER,
     CARD_TYPE,

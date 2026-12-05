@@ -486,6 +486,32 @@
         if (typeof mod[k] === "number") m[k] = (m[k] || 0) + mod[k];
       }
     }
+    // 工位外设：3 槽 + 套装
+    const gear = G.run.gear || {};
+    const setCounts = { esports: 0, efficiency: 0, wellness: 0 };
+    for (const slot of ["keyboard", "mouse", "headset"]) {
+      const gc = gear[slot] ? getCard(gear[slot]) : null;
+      if (!gc || !gc.gear) continue;
+      const gm = gc.mods(1) || {};
+      for (const k in gm) {
+        if (typeof gm[k] === "number") m[k] = (m[k] || 0) + gm[k];
+      }
+      if (setCounts[gc.set] != null) setCounts[gc.set]++;
+    }
+    for (const setId in setCounts) {
+      const set = D.GEAR_SETS[setId];
+      if (!set) continue;
+      const n = setCounts[setId];
+      if (n >= 2) for (const k in set.two) if (typeof set.two[k] === "number") m[k] = (m[k] || 0) + set.two[k];
+      if (n >= 3) for (const k in set.three) if (typeof set.three[k] === "number") m[k] = (m[k] || 0) + set.three[k];
+    }
+    if (G.run.weapon) {
+      const wc = getCard(G.run.weapon);
+      if (wc && wc.weapon && (wc.owner === "all" || wc.owner === p.charId)) {
+        const wm = wc.mods(1) || {};
+        for (const k in wm) if (typeof wm[k] === "number") m[k] = (m[k] || 0) + wm[k];
+      }
+    }
     const awake = G.run.level >= D.AWAKEN_LEVEL;
     if (awake && char.awakening && char.awakening.mods) {
       const am = char.awakening.mods;
@@ -558,6 +584,12 @@
       orbLaser: 8 * (1 + m.orbLaserPct),
       orbRespawn: Math.max(3, 6 * (1 - m.orbRespawnPct)),
       carPower: 1 + m.carPowerPct,
+      gearProc: {
+        esports: setCounts.esports >= 3,
+        efficiency: setCounts.efficiency >= 3,
+        wellness: setCounts.wellness >= 3
+      },
+      gearSets: setCounts,
       awake,
       volleySpecial: 0
     };
@@ -634,6 +666,8 @@
       highlightTimer: 24,
       highlightLai3: false,
       highlightLai10: false,
+      gearAttackCount: 0,
+      gearWellnessTimer: 0,
       orbitNodes: [],
       authorUsed: false,
       carAngle: 0,
@@ -696,6 +730,8 @@
       level: 1,
       xp: 0,
       cards: {},
+      gear: { keyboard: null, mouse: null, headset: null },
+      weapon: null,
       hp: 0,
       reviveMax: 0,
       revives: 0,
@@ -886,6 +922,8 @@
       pl.highlightTimer = 24;
       pl.highlightLai3 = false;
       pl.highlightLai10 = false;
+      pl.gearAttackCount = 0;
+      pl.gearWellnessTimer = 0;
       pl.orbitNodes = [];
       pl.authorUsed = false;
       pl.carAngle = 0;
@@ -973,6 +1011,8 @@
       xp: G.run.xp,
       hp: Math.round(G.player.hp),
       cards: Object.assign({}, G.run.cards),
+      gear: Object.assign({}, G.run.gear || {}),
+      weapon: G.run.weapon || null,
       totalKills: G.run.totalKills,
       runTime: G.run.runTime,
       damageDealt: G.run.damageDealt,
@@ -988,6 +1028,8 @@
     G.run.level = snap.level;
     G.run.xp = snap.xp;
     G.run.cards = Object.assign({}, snap.cards);
+    G.run.gear = Object.assign({}, snap.gear || {});
+    G.run.weapon = snap.weapon || null;
     G.run.totalKills = snap.totalKills || 0;
     G.run.runTime = snap.runTime || 0;
     G.run.damageDealt = snap.damageDealt || 0;
@@ -1015,6 +1057,8 @@
       level: save.level || 1,
       xp: save.xp || 0,
       cards: save.cards || {},
+      gear: save.gear || { keyboard: null, mouse: null, headset: null },
+      weapon: save.weapon || null,
       hp: save.hp || char.base.hp,
       reviveMax: save.reviveMax || 0,
       revives: save.revives || 0,
@@ -1481,8 +1525,28 @@
     return out.slice(0, count).map((o) => o.e);
   }
 
+  function gearBurst(p, radius, mult, color) {
+    let n = 0;
+    for (const e of G.enemies) {
+      if (e.dead || dist(e.x, e.y, p.x, p.y) > radius + e.r) continue;
+      let dmg = p.stats.damage * mult * Math.max(0.5, 1 - n * 0.08);
+      if (e.boss) dmg = Math.min(dmg, p.stats.damage * 1.2);
+      hurtEnemy(e, dmg, { color: color });
+      n++;
+    }
+    G.effects.push({ type: "ultRing", x: p.x, y: p.y, life: 0.3, max: 0.3, color: color, r: radius });
+    if (n) spawnBurst(p.x, p.y - 8, color, 8, 100, 3);
+  }
+
   function updateHighlightTimers(p, dt) {
     p.highlightCd = Math.max(0, (p.highlightCd || 0) - dt);
+    p.gearWellnessTimer = Math.max(0, (p.gearWellnessTimer || 0) - dt);
+    if (p.stats.gearProc && p.stats.gearProc.wellness && p.hp < p.maxHp * 0.35 && p.gearWellnessTimer <= 0) {
+      p.gearWellnessTimer = 25;
+      p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.12);
+      addDamageText(p.x, p.y - 34, "枸杞茶 +12%", "#7ee0a8", 1);
+      G.effects.push({ type: "ultRing", x: p.x, y: p.y, life: 0.45, max: 0.45, color: "#7ee0a8", r: 70 });
+    }
     if (p.charId === "ji") {
       p.highlightTimer = (p.highlightTimer == null ? 24 : p.highlightTimer) - dt;
       if (p.highlightTimer <= 0) {
@@ -1739,6 +1803,13 @@
         p.highlightShots = 0;
         fireHighlight(p, "rui");
       }
+    }
+    p.gearAttackCount = (p.gearAttackCount || 0) + 1;
+    if (s.gearProc && s.gearProc.esports && p.gearAttackCount % 8 === 0) {
+      gearBurst(p, 120, 0.5, "#ff6b78");
+    }
+    if (s.gearProc && s.gearProc.efficiency && p.gearAttackCount % 10 === 0) {
+      gearBurst(p, 150, 0.6, "#7ee0d5");
     }
     if (window.MOYU_AUDIO) {
       window.MOYU_AUDIO.sfx(
@@ -3670,9 +3741,25 @@
   function rollChoices() {
     const charIds = [...new Set(G.players.map((p) => p.charId))];
     const owned = G.run.cards;
-    const eligible = D.CARDS.filter((c) => (c.owner === "all" || charIds.includes(c.owner)) && (owned[c.id] || 0) < c.max);
+    const eligible = D.CARDS.filter((c) => !c.gear && !c.weapon && (c.owner === "all" || charIds.includes(c.owner)) && (owned[c.id] || 0) < c.max);
     const result = [];
     const used = new Set();
+
+    // 工位外设：每 5 级给一次选择；专属武器：Lv.24
+    const gear = G.run.gear || {};
+    const openGear = D.GEAR_CARDS.filter((c) => !gear[c.slot]);
+    if (G.run.level % 5 === 0 && openGear.length) {
+      const c = openGear[Math.floor(Math.random() * openGear.length)];
+      result.push(c);
+      used.add(c.id);
+    }
+    if (G.run.level >= D.AWAKEN_LEVEL && !G.run.weapon) {
+      const c = D.WEAPON_CARDS.find((w) => w.owner === charIds[0]);
+      if (c) {
+        result.push(c);
+        used.add(c.id);
+      }
+    }
 
     const weightedPick = (pool) => {
       let total = 0;
@@ -3752,16 +3839,25 @@
     if (G.state !== "levelup" || !G.choices[index]) return;
     const card = G.choices[index].card;
     if (!card) return;
-    const cur = G.run.cards[card.id] || 0;
-    G.run.cards[card.id] = Math.min(card.max, cur + 1);
+    let pickLevel = 1;
+    if (card.gear) {
+      G.run.gear = G.run.gear || {};
+      G.run.gear[card.slot] = card.id;
+    } else if (card.weapon) {
+      G.run.weapon = card.id;
+    } else {
+      const cur = G.run.cards[card.id] || 0;
+      pickLevel = Math.min(card.max, cur + 1);
+      G.run.cards[card.id] = pickLevel;
+    }
     G.pendingLevelUps = Math.max(0, G.pendingLevelUps - 1);
     computeStats(true);
     for (const pl of G.players) {
       if (pl) pl.hp = Math.min(pl.maxHp, pl.hp + (pl.stats.levelHeal || 0));
     }
     spawnBurst(G.player.x, G.player.y - 10, "#ffd166", 18, 180, 3);
-    toast("获得：" + card.name + (G.run.cards[card.id] >= card.max ? " · 已满级" : ""), "gold");
-    emit("cardpicked", { id: card.id, name: card.name, level: G.run.cards[card.id], max: card.max });
+    toast((card.gear ? "装备：" : card.weapon ? "专属武器：" : "获得：") + card.name, "gold");
+    emit("cardpicked", { id: card.id, name: card.name, level: pickLevel, max: card.max, gear: !!card.gear, weapon: !!card.weapon });
     pushHud(true);
     if (window.MOYU_AUDIO) window.MOYU_AUDIO.sfx("pick");
     if (G.pendingLevelUps > 0) {
@@ -4142,7 +4238,7 @@
 
   function getBuildList() {
     if (!G.run) return [];
-    return Object.keys(G.run.cards)
+    const list = Object.keys(G.run.cards)
       .map((id) => {
         const c = getCard(id);
         if (!c) return null;
@@ -4156,8 +4252,17 @@
           owner: c.owner
         };
       })
-      .filter(Boolean)
-      .sort((a, b) => b.level - a.level);
+      .filter(Boolean);
+    const gear = G.run.gear || {};
+    for (const slot of ["keyboard", "mouse", "headset"]) {
+      const c = gear[slot] ? getCard(gear[slot]) : null;
+      if (c && c.gear) list.push({ id: c.id, name: c.name, icon: c.icon, level: 1, max: 1, rarity: c.rarity, owner: c.owner, gear: true });
+    }
+    if (G.run.weapon) {
+      const c = getCard(G.run.weapon);
+      if (c && c.weapon) list.push({ id: c.id, name: c.name, icon: c.icon, level: 1, max: 1, rarity: c.rarity, owner: c.owner, weapon: true });
+    }
+    return list.sort((a, b) => b.level - a.level);
   }
 
   /* ============================================================
@@ -6209,6 +6314,8 @@
       level: G.run.level,
       xp: Math.floor(G.run.xp),
       cards: Object.assign({}, G.run.cards),
+      gear: Object.assign({}, G.run.gear || {}),
+      weapon: G.run.weapon || null,
       kills: Math.min(G.target, G.floorKills),
       target: G.target,
       totalKills: G.run.totalKills,
@@ -6323,6 +6430,8 @@
     G.run.level = snap.level;
     G.run.xp = snap.xp;
     G.run.cards = snap.cards || {};
+    G.run.gear = snap.gear || { keyboard: null, mouse: null, headset: null };
+    G.run.weapon = snap.weapon || null;
     G.run.totalKills = snap.totalKills || 0;
     G.run.floorIndex = snap.floorId - 1;
     G.floorKills = snap.kills || 0;

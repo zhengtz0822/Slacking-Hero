@@ -2647,6 +2647,19 @@ body.touch-device {
   font-weight: 400;
 }
 
+.card-level.card-equip {
+  justify-content: center;
+  color: #ffcf5c;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+}
+
+.card-level.card-equip span {
+  border: 1px solid rgba(255, 207, 92, 0.4);
+  padding: 4px 8px;
+  background: rgba(255, 207, 92, 0.08);
+}
+
 .card-level {
   display: flex;
   align-items: center;

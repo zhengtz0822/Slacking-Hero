@@ -1542,13 +1542,17 @@
       btn.style.setProperty("--rarity", c.rarityColor);
       btn.style.setProperty("--i", i);
       const pips = Array.from({ length: c.max }, (_, j) => '<span class="pip ' + (j < c.level ? "on" : "") + '"></span>').join("");
+      const equip = c.typeLabel === "工位外设" || c.typeLabel === "专属武器";
+      const levelRow = equip
+        ? '<div class="card-level card-equip"><span>' + (c.typeLabel === "专属武器" ? "获得后立即装备" : "装备后立即生效") + "</span></div>"
+        : '<div class="card-level"><div class="pips">' + pips + '</div><span>Lv.' + (c.level - 1) + " → " + c.level + "</span></div>";
       btn.innerHTML =
         '<div class="card-topline"><span class="rarity-tag">' + c.rarityLabel + '</span><span class="card-owner">' + c.ownerLabel + "</span></div>" +
         '<div class="card-icon-wrap"><div class="card-icon">' + c.icon + '</div><div class="card-type"><span>' + c.typeLabel + '</span><b>' + (c.owner === "all" ? "全岗位可用" : "岗位专属") + "</b></div></div>" +
         '<h3 class="card-name">' + c.name + "</h3>" +
         '<p class="card-flavor">' + (c.flavor || "") + "</p>" +
         '<p class="card-effect">' + c.desc + "</p>" +
-        '<div class="card-level"><div class="pips">' + pips + '</div><span>Lv.' + (c.level - 1) + " → " + c.level + "</span></div>" +
+        levelRow +
         '<div class="card-key"><kbd>' + (i + 1) + "</kbd></div>";
       btn.addEventListener("click", () => pickCard(i, btn));
       btn.addEventListener("mouseenter", () => {
