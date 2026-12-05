@@ -60,6 +60,7 @@
       shake: true,
       autoUlt: true,
       speed: 1,
+      secretZhu: false,
       totalKills: 0,
       runs: 0,
       clears: 0
@@ -3955,7 +3956,7 @@
 
     const base = Math.max(2.6, Math.min(5.2, G.vh / 900 * 4.8));
     const groundY = G.vh * 0.77;
-    const chars = G.vw > 1400 ? [
+    let chars = G.vw > 1400 ? [
       { id: "yi", x: G.vw * 0.47, flip: 1, phase: 0, scale: base * 0.59 },
       { id: "rui", x: G.vw * 0.5312, flip: -1, phase: 1.4, scale: base * 0.57 },
       { id: "ji", x: G.vw * 0.5925, flip: 1, phase: 2.5, scale: base * 0.58 },
@@ -3978,6 +3979,7 @@
       { id: "ji", x: G.vw * 0.80, flip: 1, phase: 2.5, scale: base * 1.02 },
       { id: "peng", x: G.vw * 0.90, flip: -1, phase: 3.6, scale: base * 1.04 }
     ] : [];
+    if (!G.profile || !G.profile.secretZhu) chars = chars.filter((c) => c.id !== "zhu");
     for (const c of chars) {
       const bob = Math.sin(G.time * 1.8 + c.phase) * 4;
       drawTitleChar(ctx, c, groundY + bob, c.scale);

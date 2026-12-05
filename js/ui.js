@@ -25,7 +25,10 @@
     selfDown: false,
     pendingCoopEvents: [],
     pendingSnap: null,
-    currentCardLevel: 1
+    currentCardLevel: 1,
+    secretSeq: [],
+    secretTaps: 0,
+    secretTapTimer: null
   };
 
   const screenTitle = $("screenTitle");
@@ -169,6 +172,7 @@
     bindMobileControls();
     bindGameEvents();
     bindNetEvents();
+    document.addEventListener("keydown", handleSecretKeys);
     const touch =
       window.matchMedia("(pointer: coarse)").matches ||
       (navigator.maxTouchPoints || 0) > 0 ||
@@ -206,6 +210,7 @@
       UI.lastNickname = p.nickname;
     }
     UI.selectedChar = p.charId && D.CHARS[p.charId] ? p.charId : "yi";
+    if (UI.selectedChar === "zhu" && !isZhuUnlocked()) UI.selectedChar = "yi";
     updateStarCount();
     setSelected(UI.selectedChar, false);
   }
@@ -247,6 +252,7 @@
     if (!box) return;
     box.innerHTML = "";
     Object.values(D.CHARS).forEach((ch) => {
+      if (ch.id === "zhu" && !isZhuUnlocked()) return;
       const btn = document.createElement("button");
       btn.className = "coop-char";
       btn.dataset.char = ch.id;
@@ -668,6 +674,7 @@
     roster.innerHTML = "";
     roster.classList.toggle("roster-dense", Object.keys(D.CHARS).length > 5);
     Object.values(D.CHARS).forEach((ch) => {
+      if (ch.id === "zhu" && !isZhuUnlocked()) return;
       const card = document.createElement("button");
       card.className = "char-card";
       card.dataset.char = ch.id;
@@ -689,6 +696,82 @@
       const cv = card.querySelector("canvas");
       A.paintPortrait(cv, ch.id, "normal");
     });
+    if (!isZhuUnlocked()) {
+      const secret = document.createElement("button");
+      secret.className = "char-card secret";
+      secret.style.setProperty("--char", "#9fb8d8");
+      secret.innerHTML =
+        '<div class="char-card-portrait secret-portrait"><span class="secret-mark">?</span></div>' +
+        '<div class="char-card-info">' +
+        '<span class="char-role">SECRET</span>' +
+        '<div class="char-name">？？？<em>UNKNOWN</em></div>' +
+        '<p class="char-tagline">输入指令，或快速点击我。</p>' +
+        '<div class="char-mini-stats"><span><i></i>？？？</span></div>' +
+        '</div>';
+      secret.addEventListener("click", registerSecretTap);
+      roster.insertBefore(secret, roster.firstChild);
+    }
+  }
+
+  function isZhuUnlocked() {
+    const p = game().getProfile();
+    return !!(p && p.secretZhu);
+  }
+
+  function registerSecretTap() {
+    if (window.MOYU_AUDIO) window.MOYU_AUDIO.sfx("click");
+    UI.secretTaps++;
+    if (UI.secretTapTimer) clearTimeout(UI.secretTapTimer);
+    UI.secretTapTimer = setTimeout(() => {
+      UI.secretTaps = 0;
+      UI.secretTapTimer = null;
+    }, 2500);
+    const card = document.querySelector(".char-card.secret");
+    if (card) {
+      card.classList.remove("shake");
+      void card.offsetWidth;
+      card.classList.add("shake");
+    }
+    if (UI.secretTaps >= 7) unlockZhu();
+  }
+
+  const KONAMI = ["ArrowUp", "ArrowUp", "ArrowDown", "ArrowDown", "ArrowLeft", "ArrowRight", "ArrowLeft", "ArrowRight", "b", "a"];
+
+  function handleSecretKeys(e) {
+    if (!screenSelect || screenSelect.classList.contains("is-hidden")) return;
+    if (isZhuUnlocked()) return;
+    const tag = (e.target && e.target.tagName) || "";
+    if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+    const key = e.key && e.key.length === 1 ? e.key.toLowerCase() : e.key;
+    if (!key) return;
+    if (key === KONAMI[UI.secretSeq.length]) {
+      e.preventDefault();
+      UI.secretSeq.push(key);
+      if (UI.secretSeq.length >= KONAMI.length) unlockZhu();
+    } else {
+      UI.secretSeq = key === KONAMI[0] ? [key] : [];
+    }
+  }
+
+  function unlockZhu() {
+    if (isZhuUnlocked()) return;
+    const p = game().getProfile();
+    if (p) {
+      p.secretZhu = true;
+      p.charId = "zhu";
+      game().saveProfile();
+    }
+    UI.secretSeq = [];
+    UI.secretTaps = 0;
+    if (UI.secretTapTimer) {
+      clearTimeout(UI.secretTapTimer);
+      UI.secretTapTimer = null;
+    }
+    buildRoster();
+    buildCoopChars();
+    setSelected("zhu", true);
+    toast("SECRET CHARACTER · 柱哥 解锁", "gold");
+    if (window.MOYU_AUDIO) window.MOYU_AUDIO.sfx("awake");
   }
 
   function mixHex(a, b, t) {
@@ -702,11 +785,14 @@
   }
 
   function setSelected(id, animate) {
+    if (id === "zhu" && !isZhuUnlocked()) id = "yi";
     const ch = charOf(id);
     UI.selectedChar = id;
     document.querySelectorAll(".char-card[data-char]").forEach((el) => {
       el.classList.toggle("selected", el.dataset.char === id);
     });
+    const selectedCard = document.querySelector('.char-card[data-char="' + id + '"]');
+    if (selectedCard) selectedCard.scrollIntoView({ block: "nearest" });
     const file = $("operatorFile");
     file.style.setProperty("--char", ch.color);
     file.style.setProperty("--watermark", JSON.stringify({ yi: "流", rui: "全", ji: "管", peng: "总", bin: "彬", tian: "翼", jie: "杰", lai: "赖", zhu: "柱" }[id] || "摸"));

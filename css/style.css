@@ -839,6 +839,62 @@ kbd {
   transform: rotate(45deg);
 }
 
+.char-card.secret {
+  border-style: dashed;
+  border-color: #3c4b63;
+  background:
+    repeating-linear-gradient(135deg, rgba(159, 184, 216, 0.05) 0 8px, transparent 8px 16px),
+    #0d1220;
+}
+
+.char-card.secret:hover {
+  border-color: #9fb8d8;
+}
+
+.secret-portrait {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background:
+    radial-gradient(circle at 50% 42%, rgba(159, 184, 216, 0.18), transparent 68%),
+    #080b14;
+}
+
+.secret-mark {
+  color: #9fb8d8;
+  font-size: 46px;
+  line-height: 1;
+  text-shadow: 0 0 14px rgba(159, 184, 216, 0.65), 3px 3px 0 #000;
+  animation: secretFlicker 1.8s steps(2) infinite;
+}
+
+.char-card.secret .char-name {
+  color: #9fb8d8;
+}
+
+.char-card.secret .char-role,
+.char-card.secret .char-tagline,
+.char-card.secret .char-mini-stats {
+  color: #667792;
+}
+
+.char-card.secret.shake {
+  animation: secretShake 220ms steps(2);
+}
+
+@keyframes secretFlicker {
+  0%, 100% { opacity: 0.8; }
+  50% { opacity: 0.35; }
+}
+
+@keyframes secretShake {
+  0% { transform: translateX(0); }
+  25% { transform: translateX(-4px); }
+  50% { transform: translateX(4px); }
+  75% { transform: translateX(-2px); }
+  100% { transform: translateX(0); }
+}
+
 .char-card.locked {
   grid-template-columns: 1fr;
   place-items: center;
