@@ -237,6 +237,16 @@
       tone("square", 460, 720, 0.055, 0.03, t);
       tone("square", 720, 520, 0.045, 0.02, t + 0.04);
     },
+    arch(t) {
+      tone("square", 520, 700, 0.05, 0.028, t);
+      tone("square", 700, 980, 0.045, 0.02, t + 0.035);
+    },
+    car(t) {
+      tone("sawtooth", 95, 180, 0.5, 0.12, t);
+      tone("square", 620, 620, 0.12, 0.05, t + 0.05);
+      tone("square", 620, 620, 0.12, 0.05, t + 0.22);
+      noise(t + 0.1, 0.6, 0.05, 900, "bandpass");
+    },
     strip(t) {
       noise(t, 0.05, 0.04, 2400, "bandpass");
       tone("square", 560, 320, 0.06, 0.03, t);

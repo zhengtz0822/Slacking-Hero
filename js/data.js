@@ -494,6 +494,65 @@
         mods: { maxHp: 15, drPct: 0.02, ultDuration: 2 }
       },
       hudQuote: "再等我十分钟。"
+    },
+
+    zhu: {
+      id: "zhu",
+      name: "柱哥",
+      en: "ZHU GE",
+      role: "智能体平台 · 架构师",
+      department: "智能体平台",
+      tagline: "架构要稳，文档要交，下班要准。",
+      quote: "“这个方案我再改一版……下班前给你。”",
+      bio: "中年程序员，前某上市公司研发 Leader，现在负责智能化 / 智能体平台架构设计。日常画架构、定标准、替领导写文档，还要应付领导突如其来的“在吗？”。据说他下班后很有安排，但本人从不展开说。战斗方式是把架构蓝图铺到战场上，用服务节点把怪物串成调用链；身边还有一圈架构节点护体，谁靠太近谁先断链。",
+      color: "#9fb8d8",
+      color2: "#ffcf5c",
+      difficulty: 4,
+      difficultyText: "适合会布节点、会拉扯、也懂什么时候该下班的人",
+      tags: ["架构师", "前研发 Leader", "写文档", "接问候", "下班有安排"],
+      stats: { 生存: 4, 输出: 4, 控场: 4, 操作: 4 },
+      base: {
+        hp: 130,
+        speed: 208,
+        damage: 9,
+        interval: 0.55,
+        projectiles: 2,
+        spread: 0.1,
+        pierce: 1,
+        crit: 0.06,
+        critMult: 1.65,
+        pickup: 118,
+        xpPct: 0,
+        areaPct: 0.02,
+        drPct: 0.02,
+        regen: 0.32
+      },
+      weapon: {
+        name: "架构蓝图",
+        type: "arch",
+        desc: "甩出架构图，命中标记「节点」；节点之间会连成调用链，伤害沿链传导。",
+        full: "向最近的怪物甩出两张架构图，穿透 1 个目标。命中的怪物被标记为「节点」4 秒；节点之间距离足够近时会连成「调用链」，攻击任意节点会把部分伤害传导给链上的其他节点。"
+      },
+      ultimate: {
+        name: "BRZ 下班",
+        sub: "漂移入库",
+        icon: "漂",
+        desc: "柱哥不声不响地按了一下车钥匙，然后人车合一，漂移下班。",
+        full: "持续 6 秒人车合一：移速大幅提升、受到伤害 -80%，车身撞击敌人造成伤害和击退，身后留下燃烧的轮胎印；结束时「漂移入库」爆炸并清空周围敌弹。",
+        full2: "平时不提车，开大才发车。"
+      },
+      passive: {
+        name: "架构星环",
+        desc: "4 个架构节点环绕柱哥旋转，可拦截敌弹；节点碎裂后自动重建，并会向被标记的敌人发射调用链激光。"
+      },
+      unique: "岗位特权：节点调用链传导伤害；架构星环节点可拦截敌弹并重建。",
+      awakening: {
+        name: "作者权限",
+        icon: "醒",
+        desc: "Lv.24 自动觉醒：星环节点 +2，激光更强；每层一次，致命伤害时「这段重写」，回复 50% 生命、清空敌弹并重置 BRZ。",
+        mods: { maxHp: 20, drPct: 0.03, orbCount: 2, ultDuration: 2, orbLaserPct: 0.3 }
+      },
+      hudQuote: "下班后有安排。"
     }
   };
 
@@ -506,6 +565,7 @@
     tian: "天翼 · 专属",
     jie: "杰哥 · 专属",
     lai: "赖工 · 专属",
+    zhu: "柱哥 · 专属",
     all: "通用摸鱼学"
   };
 
@@ -1053,6 +1113,68 @@
       flavor: "钱不钱的无所谓，主要是喜欢这个点下班。",
       desc: "攻击速度 <b>+12%</b>，移动速度 <b>+4%</b>。",
       mods: (l) => ({ aspdPct: 0.12 * l, movePct: 0.04 * l })
+    },
+
+    /* ---------------- 柱哥 ---------------- */
+    {
+      id: "zhu_arch",
+      owner: "zhu",
+      name: "架构评审",
+      icon: "评",
+      type: "weapon",
+      rarity: "epic",
+      max: 5,
+      flavor: "先把图画对，再谈实现。",
+      desc: "架构蓝图伤害 <b>+16%</b>，调用链传导 <b>+15%</b>，链路距离 <b>+8%</b>。",
+      mods: (l) => ({ dmgPct: 0.16 * l, archPower: 0.15 * l, archRangePct: 0.08 * l })
+    },
+    {
+      id: "zhu_orb",
+      owner: "zhu",
+      name: "节点扩容",
+      icon: "环",
+      type: "passive",
+      rarity: "epic",
+      max: 3,
+      flavor: "节点不够就加节点，架构不够就加架构。",
+      desc: "架构星环节点 <b>+1</b>，激光伤害 <b>+20%</b>。",
+      mods: (l) => ({ orbCount: l, orbLaserPct: 0.2 * l })
+    },
+    {
+      id: "zhu_doc",
+      owner: "zhu",
+      name: "文档输出",
+      icon: "档",
+      type: "weapon",
+      rarity: "rare",
+      max: 5,
+      flavor: "文档写得好，节点转得快。",
+      desc: "攻击速度 <b>+14%</b>，星环激光伤害 <b>+15%</b>。",
+      mods: (l) => ({ aspdPct: 0.14 * l, orbLaserPct: 0.15 * l })
+    },
+    {
+      id: "zhu_brz",
+      owner: "zhu",
+      name: "BRZ 调校",
+      icon: "车",
+      type: "ultimate",
+      rarity: "rare",
+      max: 4,
+      flavor: "不改车，只调技能。",
+      desc: "「BRZ 下班」持续 <b>+0.8 秒</b>，撞击伤害 <b>+15%</b>。",
+      mods: (l) => ({ ultDuration: 0.8 * l, carPowerPct: 0.15 * l })
+    },
+    {
+      id: "zhu_up",
+      owner: "zhu",
+      name: "向上管理",
+      icon: "上",
+      type: "survival",
+      rarity: "epic",
+      max: 4,
+      flavor: "领导问什么，先答“收到”，再想怎么办。",
+      desc: "最大生命 <b>+16</b>，受到伤害降低 <b>3%</b>，节点重建速度 <b>+10%</b>。",
+      mods: (l) => ({ maxHp: 16 * l, drPct: 0.03 * l, orbRespawnPct: 0.1 * l })
     },
 
     /* ---------------- 通用 ---------------- */
@@ -1827,7 +1949,8 @@
     bin: ["彬哥哥", "Java 猛男", "B 罩杯后端", "来试一下", "刚结婚", "对象工厂", "Spring 胸肌", "健身房卷王"],
     tian: ["天翼", "AI 智能体", "大数据老兵", "阅女无数", "怕老婆", "矩阵管理员", "求生欲拉满", "相册清空者"],
     jie: ["杰哥", "一条龙", "三宝爸", "杰哥不要", "智能体工程师", "需求终结者", "交付仙人", "保持距离"],
-    lai: ["赖工", "辣条飞刀", "实施一条龙", "加班狂", "肝帝", "凌晨上线", "交付中心", "再等十分钟"]
+    lai: ["赖工", "辣条飞刀", "实施一条龙", "加班狂", "肝帝", "凌晨上线", "交付中心", "再等十分钟"],
+    zhu: ["柱哥", "架构师", "前研发 Leader", "下班有安排", "架构星环", "调用链", "改稿", "准点下班"]
   };
 
   const RANDOM_NICKS = [

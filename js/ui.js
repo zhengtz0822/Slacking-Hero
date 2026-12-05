@@ -99,6 +99,12 @@
       "<b>加班</b>每 25 秒叠 1 层加班，攻速和伤害越来越高，别急着清太快。",
       "<b>必杀</b>「通宵割接」攻速暴涨、身边持续灼烧，适合怪多时开。",
       "<b>觉醒</b>Lv.24「肝帝」：加班最多 15 层，每层还额外减伤。"
+    ],
+    zhu: [
+      "<b>优先</b>「架构评审」「节点扩容」，先把怪标成节点。",
+      "<b>链路</b>节点之间会连成调用链，打一个等于打一串。",
+      "<b>星环</b>环绕的架构节点能拦敌弹，碎了会自动重建。",
+      "<b>必杀</b>「BRZ 下班」人车合一，适合被围住时直接发车。"
     ]
   };
 
@@ -142,6 +148,11 @@
       ["辣条厂的辣条，实施部的肝。", "—— 辣条厂前同事"],
       ["凌晨三点还在割接，第二天九点准时到岗。", "—— 交付中心"],
       ["他不是在加班，就是在去加班的路上。", "—— 项目经理"]
+    ],
+    zhu: [
+      ["画架构图的时候很安静，被领导问的时候更安静。", "—— 同事"],
+      ["据说下班后很有安排，但没人见过。", "—— 团队"],
+      ["星环转起来的时候，有点像他当年带项目的样子。", "—— 前下属"]
     ]
   };
 
@@ -698,7 +709,7 @@
     });
     const file = $("operatorFile");
     file.style.setProperty("--char", ch.color);
-    file.style.setProperty("--watermark", JSON.stringify({ yi: "流", rui: "全", ji: "管", peng: "总", bin: "彬", tian: "翼", jie: "杰", lai: "赖" }[id] || "摸"));
+    file.style.setProperty("--watermark", JSON.stringify({ yi: "流", rui: "全", ji: "管", peng: "总", bin: "彬", tian: "翼", jie: "杰", lai: "赖", zhu: "柱" }[id] || "摸"));
     $("fileRole").textContent = ch.role;
     $("fileName").textContent = ch.name;
     $("fileQuote").textContent = ch.quote;

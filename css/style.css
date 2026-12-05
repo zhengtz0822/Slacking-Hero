@@ -664,27 +664,27 @@ kbd {
 }
 
 .roster.roster-dense {
-  gap: 4px;
+  gap: 3px;
 }
 
 .roster.roster-dense .char-card {
-  min-height: 82px;
-  grid-template-columns: 78px 1fr;
-  gap: 6px;
-  padding: 4px;
+  min-height: 74px;
+  grid-template-columns: 70px 1fr;
+  gap: 5px;
+  padding: 3px;
 }
 
 .roster.roster-dense .char-name {
-  font-size: 20px;
-  margin: 1px 0;
+  font-size: 18px;
+  margin: 0;
 }
 
 .roster.roster-dense .char-role {
-  font-size: 9px;
+  font-size: 8px;
 }
 
 .roster.roster-dense .char-tagline {
-  font-size: 9px;
+  font-size: 8px;
   -webkit-line-clamp: 1;
 }
 

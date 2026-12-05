@@ -1213,6 +1213,116 @@
     R(x, 68, 24, 5, 1, withAlpha(amber, 0.8));
   }
 
+  function drawZhuPortrait(x, mood) {
+    const hair = "#2b2b33";
+    const hairHi = "#5b5b68";
+    const skin = SKIN;
+    const jacket = "#3a4252";
+    const jacket2 = "#262c38";
+    const tee = "#1c2230";
+    const blue = "#6fa8ff";
+    const silver = "#c8e0ff";
+
+    // 背景：白板架构图 + “在吗？”
+    x.save();
+    x.globalAlpha = 0.2;
+    R(x, 5, 12, 22, 24, "#dce8f6");
+    R(x, 7, 15, 6, 4, "#6fa8ff");
+    R(x, 16, 15, 6, 4, "#6fa8ff");
+    R(x, 11, 22, 6, 4, "#ffcf5c");
+    R(x, 7, 17, 4, 1, "#3a4252");
+    R(x, 17, 17, 4, 1, "#3a4252");
+    R(x, 11, 19, 1, 3, "#3a4252");
+    R(x, 14, 24, 1, 3, "#3a4252");
+    R(x, 57, 10, 18, 14, "#f2e8d1");
+    R(x, 59, 13, 10, 1, "#8d826c");
+    R(x, 59, 16, 7, 1, "#8d826c");
+    R(x, 69, 19, 3, 3, "#ff5d73");
+    x.restore();
+
+    // 肩膀和深灰夹克
+    P(x, [[4, 96], [6, 75], [16, 65], [28, 60], [40, 59], [52, 60], [64, 65], [74, 75], [76, 96]], OUT);
+    P(x, [[8, 96], [9, 78], [18, 68], [29, 63], [40, 62], [51, 63], [62, 68], [71, 78], [72, 96]], jacket);
+    // 内搭
+    P(x, [[28, 62], [34, 59], [47, 59], [53, 62], [51, 96], [28, 96]], tee);
+    // 夹克翻领
+    P(x, [[28, 61], [23, 68], [18, 96], [10, 96], [16, 66]], jacket2);
+    P(x, [[52, 61], [57, 68], [62, 96], [70, 96], [64, 66]], jacket2);
+    // 工牌
+    P(x, [[36, 62], [38, 72], [40, 90], [42, 72], [44, 62]], "#8d7aa8");
+    R(x, 35, 87, 11, 8, "#f2e8d1");
+    R(x, 37, 89, 6, 1, "#6d5f86");
+    R(x, 37, 91, 4, 1, "#6d5f86");
+    // 手臂
+    P(x, [[8, 70], [1, 80], [4, 95], [13, 86]], jacket2);
+    P(x, [[72, 70], [79, 80], [76, 95], [67, 86]], jacket2);
+    R(x, 5, 82, 6, 6, SKIN);
+    R(x, 69, 82, 6, 6, SKIN);
+    // 婚戒
+    R(x, 70, 86, 4, 1, "#e8b64c");
+    // 左手：车钥匙（低调，不写字）
+    R(x, 4, 84, 10, 7, OUT);
+    R(x, 5, 85, 8, 5, "#202634");
+    R(x, 6, 86, 2, 2, "#c8e0ff");
+    R(x, 9, 86, 3, 1, "#6fa8ff");
+    R(x, 5, 90, 8, 1, "#0b0c14");
+    // 右手：文档
+    R(x, 56, 78, 15, 17, OUT);
+    R(x, 57, 79, 13, 15, "#f2e8d1");
+    R(x, 59, 81, 9, 1, "#8d826c");
+    R(x, 59, 84, 7, 1, "#8d826c");
+    R(x, 59, 87, 8, 1, "#8d826c");
+    R(x, 59, 90, 4, 1, "#8d826c");
+    R(x, 66, 79, 3, 3, "#6fa8ff");
+    // 脖子
+    R(x, 34, 52, 12, 12, OUT);
+    R(x, 36, 52, 8, 10, SKIN2);
+    R(x, 36, 52, 8, 3, SKIN3);
+    // 脸
+    faceShape(x);
+    // 中年轮廓
+    R(x, 25, 43, 2, 6, withAlpha(SKIN3, 0.35));
+    R(x, 53, 43, 2, 6, withAlpha(SKIN3, 0.3));
+    // 平静的眼睛
+    R(x, 27, 37, 7, 4, WHITE);
+    R(x, 45, 37, 7, 4, WHITE);
+    R(x, 29, 38, 3, 3, EYE_DARK);
+    R(x, 47, 38, 3, 3, EYE_DARK);
+    R(x, 29, 38, 1, 1, "#ffffff");
+    R(x, 47, 38, 1, 1, "#ffffff");
+    R(x, 27, 36, 7, 1, "#3a3036");
+    R(x, 45, 36, 7, 1, "#3a3036");
+    // 鼻子 + 淡笑
+    R(x, 39, 43, 2, 5, SKIN3);
+    mouthGrin(x);
+    R(x, 33, 48, 14, 1, withAlpha("#8a4a50", 0.35));
+    // 胡茬
+    x.save();
+    x.globalAlpha = 0.22;
+    for (let yy = 51; yy < 56; yy += 2) {
+      for (let xx = 30; xx < 36; xx += 2) R(x, xx, yy, 1, 1, "#6e5a58");
+      for (let xx = 45; xx < 51; xx += 2) R(x, xx, yy, 1, 1, "#6e5a58");
+    }
+    x.restore();
+    // 短发，鬓角有点灰
+    P(x, [[20, 31], [20, 19], [26, 10], [36, 6], [49, 6], [59, 11], [62, 21], [61, 31], [57, 24], [53, 20], [49, 25], [44, 19], [39, 25], [34, 19], [30, 25], [26, 21], [23, 29]], OUT);
+    P(x, [[23, 29], [23, 19], [28, 12], [37, 9], [48, 9], [57, 13], [59, 21], [58, 29], [54, 23], [50, 20], [46, 25], [42, 20], [37, 26], [33, 20], [28, 26], [26, 22], [25, 28]], hair);
+    R(x, 30, 13, 8, 1, hairHi);
+    R(x, 38, 10, 8, 1, hairHi);
+    R(x, 47, 12, 6, 1, hairHi);
+    R(x, 22, 24, 3, 7, "#2b2b33");
+    R(x, 58, 24, 3, 7, "#2b2b33");
+    R(x, 23, 28, 2, 4, "#777286");
+    R(x, 58, 28, 2, 4, "#777286");
+    // 屏幕 / 架构线
+    R(x, 68, 66, 9, 6, "#101828");
+    R(x, 69, 67, 7, 1, blue);
+    R(x, 69, 69, 5, 1, silver);
+    // 闪光
+    R(x, 70, 22, 1, 4, withAlpha(silver, 0.8));
+    R(x, 68, 24, 5, 1, withAlpha(silver, 0.8));
+  }
+
   function portraitRaw(charId, mood) {
     const key = "portrait:" + charId + ":" + (mood || "normal");
     if (cache.has(key)) return cache.get(key);
@@ -1228,7 +1338,8 @@
     else if (charId === "bin") drawBinPortrait(x, mood);
     else if (charId === "tian") drawTianPortrait(x, mood);
     else if (charId === "jie") drawJiePortrait(x, mood);
-    else drawLaiPortrait(x, mood);
+    else if (charId === "lai") drawLaiPortrait(x, mood);
+    else drawZhuPortrait(x, mood);
     // mood overlay for happy: close eyes + bigger smile handled cheaply
     if (mood === "happy") {
       // pixel sparkles and a warm rim
@@ -1698,6 +1809,61 @@
       R(x, 20, 19 + bob, 1, 1, "#6e5a58");
       // 屏幕光
       R(x, 24, 30 + bob, 3, 1, "#7ee0d5");
+    } else if (charId === "zhu") {
+      const hair = "#2b2b33", hairHi = "#5b5b68", skin = SKIN, jacket = "#3a4252", jacket2 = "#262c38", tee = "#1c2230", blue = "#6fa8ff", silver = "#c8e0ff";
+      // 腿
+      R(x, 10, 31, 5, 8, OUT);
+      R(x, 17, 31, 5, 8, OUT);
+      R(x, 11, 31, 4, 6 - (step > 0 ? 1 : 0), "#242a36");
+      R(x, 17, 31, 4, 6 - (step < 0 ? 1 : 0), "#242a36");
+      R(x, 10, 37, 6, 3, "#101019");
+      R(x, 17, 37, 6, 3, "#101019");
+      // 深灰夹克 + 内搭
+      R(x, 6, 20 + bob, 20, 13, OUT);
+      R(x, 7, 21 + bob, 18, 11, jacket);
+      R(x, 11, 21 + bob, 10, 11, tee);
+      R(x, 8, 21 + bob, 3, 9, jacket2);
+      R(x, 21, 21 + bob, 3, 9, jacket2);
+      R(x, 7, 29 + bob, 18, 3, jacket2);
+      // 工牌
+      P(x, [[14, 21 + bob], [15, 26 + bob], [16, 31 + bob], [17, 26 + bob]], "#8d7aa8");
+      R(x, 15, 28 + bob, 3, 3, "#f2e8d1");
+      // 手臂
+      R(x, 4, 23 + bob, 3, 7, jacket2);
+      R(x, 25, 23 + bob, 3, 7, jacket2);
+      R(x, 5, 29 + bob, 3, 2, skin);
+      R(x, 24, 29 + bob, 3, 2, skin);
+      // 车钥匙（低调）
+      R(x, 24, 30 + bob, 4, 3, "#202634");
+      R(x, 25, 31 + bob, 1, 1, blue);
+      // 头
+      R(x, 6, 5 + bob, 20, 17, OUT);
+      R(x, 7, 6 + bob, 18, 15, skin);
+      R(x, 7, 15 + bob, 2, 3, SKIN2);
+      R(x, 23, 15 + bob, 2, 3, SKIN2);
+      R(x, 9, 19 + bob, 14, 2, SKIN2);
+      // 短发 + 灰鬓角
+      P(x, [[6, 14 + bob], [7, 5 + bob], [12, 2 + bob], [21, 2 + bob], [26, 6 + bob], [27, 13 + bob], [23, 9 + bob], [19, 7 + bob], [15, 10 + bob], [11, 7 + bob], [8, 12 + bob]], hair);
+      R(x, 12, 4 + bob, 7, 1, hairHi);
+      R(x, 8, 10 + bob, 2, 4, "#2b2b33");
+      R(x, 22, 10 + bob, 2, 4, "#2b2b33");
+      R(x, 8, 13 + bob, 1, 3, "#777286");
+      R(x, 23, 13 + bob, 1, 3, "#777286");
+      // 平静的眼睛 + 淡笑
+      R(x, 10, 11 + bob, 2, 3, EYE_DARK);
+      R(x, 20, 11 + bob, 2, 3, EYE_DARK);
+      R(x, 10, 11 + bob, 1, 1, "#ffffff");
+      R(x, 20, 11 + bob, 1, 1, "#ffffff");
+      R(x, 9, 10 + bob, 4, 1, hair);
+      R(x, 19, 10 + bob, 4, 1, hair);
+      R(x, 13, 16 + bob, 6, 1, "#8a4a50");
+      R(x, 14, 17 + bob, 3, 1, "#8a4a50");
+      // 胡茬
+      R(x, 12, 18 + bob, 1, 1, "#6e5a58");
+      R(x, 16, 19 + bob, 1, 1, "#6e5a58");
+      R(x, 20, 18 + bob, 1, 1, "#6e5a58");
+      // 屏幕光
+      R(x, 24, 27 + bob, 3, 1, silver);
     } else {
       const hair = "#252430", hi = "#555266", skin = SKIN, coat = "#4d3d6e", coat2 = "#322849", green = "#7fd8a5";
       // legs

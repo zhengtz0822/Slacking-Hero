@@ -434,6 +434,19 @@
     }
   }
 
+  function syncOrbitNodes(p) {
+    if (p.charId !== "zhu") {
+      p.orbitNodes = [];
+      return;
+    }
+    const count = Math.max(0, (p.stats && p.stats.orbCount) || 0);
+    if (!p.orbitNodes) p.orbitNodes = [];
+    while (p.orbitNodes.length < count) {
+      p.orbitNodes.push({ alive: true, respawn: 0, fire: rand(0.4, 1.2), flash: 0 });
+    }
+    while (p.orbitNodes.length > count) p.orbitNodes.pop();
+  }
+
   function computeStatsFor(p, healDelta) {
     const char = p.char;
     const base = char.base;
@@ -452,7 +465,9 @@
       markDuration: 0, markBonus: 0, bounce: 0,
       profilePower: 0, profileRadiusPct: 0, agentCount: 0,
       deliverPower: 0, deliverRadiusPct: 0,
-      burnPowerPct: 0, burnDuration: 0
+      burnPowerPct: 0, burnDuration: 0,
+      archPower: 0, archRangePct: 0, orbCount: 0,
+      orbLaserPct: 0, orbRespawnPct: 0, carPowerPct: 0
     };
     for (const id in G.run.cards) {
       const card = getCard(id);
@@ -530,10 +545,17 @@
       burnDps: base.damage * (1 + m.dmgPct) * 0.45 * (1 + m.burnPowerPct),
       burnDuration: 3 + m.burnDuration,
       overtimeMax: G.run.level >= D.AWAKEN_LEVEL ? 15 : 10,
+      archPower: 1 + m.archPower,
+      archRange: 300 * (1 + m.archRangePct),
+      orbCount: 4 + Math.round(m.orbCount),
+      orbLaser: 8 * (1 + m.orbLaserPct),
+      orbRespawn: Math.max(3, 6 * (1 - m.orbRespawnPct)),
+      carPower: 1 + m.carPowerPct,
       awake,
       volleySpecial: 0
     };
     p.stats = s;
+    syncOrbitNodes(p);
 
     const oldMax = p.maxHp || s.maxHp;
     p.maxHp = s.maxHp;
@@ -599,6 +621,9 @@
       chainStep: 0,
       overtimeStacks: 0,
       overtimeTimer: 25,
+      orbitNodes: [],
+      authorUsed: false,
+      carAngle: 0,
       invuln: 1.5,
       flash: 0,
       shield: 0,
@@ -838,6 +863,9 @@
       pl.chainStep = 0;
       pl.overtimeStacks = 0;
       pl.overtimeTimer = 25;
+      pl.orbitNodes = [];
+      pl.authorUsed = false;
+      pl.carAngle = 0;
       pl.ultCharge = clamp(pl.ultCharge, 20, 100);
       pl.flash = 0;
       pl.facing = 1;
@@ -1143,6 +1171,7 @@
     if (p.ult && p.ult.type === "rui") speed *= 1.2;
     if (p.ult && p.ult.type === "bin") speed *= 0.85;
     if (p.ult && p.ult.type === "lai") speed *= 0.85;
+    if (p.ult && p.ult.type === "zhu") speed *= 2.2;
     if (G.run.charId === "tian" && p.hp < p.maxHp * 0.4) speed *= 1.15;
     if (p.dashTimer > 0) speed *= 4.4;
     const targetVx = mx * speed;
@@ -1192,6 +1221,7 @@
         familyBlessing(p, s);
       }
     }
+    if (G.run.charId === "zhu") updateOrbitNodes(p, dt);
     // 天翼觉醒：老婆查岗
     if (s.awake && G.run.charId === "tian") {
       p.wifeTimer = (p.wifeTimer == null ? 15 : p.wifeTimer) - dt;
@@ -1257,6 +1287,81 @@
     G.effects.push({ type: "ultRing", x: p.x, y: p.y, life: 0.55, max: 0.55, color: "#57e3a5", r: 80 });
     addDamageText(p.x, p.y - 34, "三宝加持 +" + shield, "#57e3a5", 1);
     if (window.MOYU_AUDIO) window.MOYU_AUDIO.sfx("coffee");
+  }
+
+  function shatterOrb(p, n, x, y) {
+    n.alive = false;
+    n.respawn = (p.stats && p.stats.orbRespawn) || 6;
+    G.effects.push({ type: "smallBoom", x: x, y: y, life: 0.3, max: 0.3, color: "#9fb8d8", r: 34 });
+    spawnBurst(x, y, "#c8e0ff", 12, 120, 3);
+    if (window.MOYU_AUDIO) window.MOYU_AUDIO.sfx("bolt");
+  }
+
+  function orbBlockAt(p, x, y, radius) {
+    if (!p || p.charId !== "zhu" || !p.orbitNodes || !p.orbitNodes.length) return false;
+    const count = p.orbitNodes.length;
+    for (let i = 0; i < count; i++) {
+      const n = p.orbitNodes[i];
+      if (!n.alive) continue;
+      const pos = orbitNodePos(p, i, count);
+      if (dist(pos.x, pos.y, x, y) < radius) {
+        shatterOrb(p, n, pos.x, pos.y);
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function orbitNodePos(p, i, count) {
+    const a = G.time * (0.85 + i * 0.05) + (i / Math.max(1, count)) * Math.PI * 2;
+    const base = p.ult && p.ult.type === "zhu" ? 72 : 48;
+    const rr = base + (i % 2) * 8;
+    return { x: p.x + Math.cos(a) * rr, y: p.y - 10 + Math.sin(a) * rr * 0.78, a };
+  }
+
+  function updateOrbitNodes(p, dt) {
+    if (!p.orbitNodes || !p.orbitNodes.length) return;
+    const count = p.orbitNodes.length;
+    for (let i = 0; i < count; i++) {
+      const n = p.orbitNodes[i];
+      n.flash = Math.max(0, (n.flash || 0) - dt);
+      if (!n.alive) {
+        n.respawn = (n.respawn || 0) - dt;
+        if (n.respawn <= 0) {
+          n.alive = true;
+          n.respawn = 0;
+          n.fire = 0.6;
+          n.flash = 0.2;
+          const pos = orbitNodePos(p, i, count);
+          G.effects.push({ type: "ultRing", x: pos.x, y: pos.y, life: 0.3, max: 0.3, color: "#9fb8d8", r: 26 });
+        }
+        continue;
+      }
+      n.fire = (n.fire == null ? 0.8 : n.fire) - dt;
+      if (n.fire <= 0) {
+        n.fire = 1.15;
+        const pos = orbitNodePos(p, i, count);
+        let target = null;
+        let bd = 420 * 420;
+        for (const e of G.enemies) {
+          if (e.dead || e.archTimer <= 0) continue;
+          const d = (e.x - pos.x) ** 2 + (e.y - pos.y) ** 2;
+          if (d < bd) {
+            bd = d;
+            target = e;
+          }
+        }
+        if (target) {
+          hurtEnemy(target, p.stats.orbLaser, { color: "#9fb8d8", silent: true });
+          G.effects.push({
+            type: "zhuBeam",
+            x: pos.x, y: pos.y, x2: target.x, y2: target.y,
+            color: "#9fb8d8", life: 0.16, max: 0.16
+          });
+          n.flash = 0.12;
+        }
+      }
+    }
   }
 
   function wifeCheck(p) {
@@ -1468,6 +1573,18 @@
         });
       }
       p.attackTimer = s.attackInterval / (1 + ot * 0.05 + (ulting ? 1.2 : 0));
+    } else if (G.run.charId === "zhu") {
+      // 柱哥：架构蓝图
+      for (let i = 0; i < n; i++) {
+        const off = n === 1 ? 0 : (i - (n - 1) / 2) * spread;
+        spawnPlayerProjectile("arch", baseAng + off, s.damage, {
+          pierce: s.pierce,
+          speed: 680 * s.projSpeed,
+          size: s.projSize,
+          color: "#9fb8d8"
+        });
+      }
+      p.attackTimer = s.attackInterval;
     } else {
       // 易公子：流程手册
       spawnPlayerProjectile("paper", baseAng, s.damage, {
@@ -1489,7 +1606,8 @@
         G.run.charId === "bin" ? "object" :
         G.run.charId === "tian" ? "rec" :
         G.run.charId === "jie" ? "deliver" :
-        G.run.charId === "lai" ? "strip" : "paper"
+        G.run.charId === "lai" ? "strip" :
+        G.run.charId === "zhu" ? "arch" : "paper"
       );
     }
   }
@@ -1886,7 +2004,7 @@
         y: p.y
       };
       toast("杰哥不要 · 保持社交距离", "gold");
-    } else {
+    } else if (G.run.charId === "lai") {
       p.ult = {
         type: "lai",
         t: 0,
@@ -1898,6 +2016,19 @@
         done: false
       };
       toast("通宵割接 · 凌晨上线", "gold");
+    } else {
+      p.ult = {
+        type: "zhu",
+        t: 0,
+        dur: 6 + s.ultDuration,
+        tick: 0,
+        power: s.ultPower,
+        carPower: s.carPower,
+        done: false
+      };
+      p.carAngle = p.facing > 0 ? 0 : Math.PI;
+      toast("BRZ 下班 · 漂移入库", "gold");
+      if (window.MOYU_AUDIO) window.MOYU_AUDIO.sfx("car");
     }
     spawnBurst(p.x, p.y - 10, "#ffd166", 26, 220, 5);
     G.effects.push({ type: "ultRing", x: p.x, y: p.y, life: 0.7, max: 0.7, color: "#ffd166", r: 20 });
@@ -2254,6 +2385,56 @@
         p.ult = null;
         if (window.MOYU_AUDIO) window.MOYU_AUDIO.sfx("ultEnd");
       }
+    } else if (u.type === "zhu") {
+      const sp = Math.hypot(p.vx, p.vy);
+      if (sp > 20) p.carAngle = Math.atan2(p.vy, p.vx) + Math.PI / 2;
+      u.trail = (u.trail == null ? 0 : u.trail) - dt;
+      if (u.trail <= 0) {
+        u.trail = 0.075;
+        G.effects.push({
+          type: "tireFire",
+          x: p.x + rand(-8, 8),
+          y: p.y + rand(-4, 4),
+          power: u.power * u.carPower,
+          life: 1.1,
+          max: 1.1,
+          tick: 0
+        });
+      }
+      for (const e of G.enemies) {
+        if (e.dead) continue;
+        e.carHitCd = Math.max(0, (e.carHitCd || 0) - dt);
+        if (e.carHitCd <= 0 && dist(e.x, e.y, p.x, p.y) < 38 + e.r) {
+          e.carHitCd = 0.45;
+          hurtEnemy(e, 22 * u.power * u.carPower, { color: "#c8e0ff" });
+          const kd = dist(e.x, e.y, p.x, p.y) || 1;
+          e.x = clamp(e.x + ((e.x - p.x) / kd) * 45, 50, A.WORLD.w - 50);
+          e.y = clamp(e.y + ((e.y - p.y) / kd) * 45, 50, A.WORLD.h - 50);
+          G.effects.push({ type: "smallBoom", x: e.x, y: e.y, life: 0.2, max: 0.2, color: "#c8e0ff", r: 26 });
+        }
+      }
+      if (u.t >= u.dur && !u.done) {
+        u.done = true;
+        const rr = 230 * (p.stats.area || 1);
+        for (const e of G.enemies) {
+          if (!e.dead && dist(e.x, e.y, p.x, p.y) < rr) {
+            hurtEnemy(e, 180 * u.power * u.carPower, { color: "#c8e0ff" });
+            const kd = dist(e.x, e.y, p.x, p.y) || 1;
+            e.x = clamp(e.x + ((e.x - p.x) / kd) * 80, 50, A.WORLD.w - 50);
+            e.y = clamp(e.y + ((e.y - p.y) / kd) * 80, 50, A.WORLD.h - 50);
+          }
+        }
+        for (let i = G.enemyBullets.length - 1; i >= 0; i--) {
+          const b = G.enemyBullets[i];
+          if (dist(b.x, b.y, p.x, p.y) < rr) G.enemyBullets.splice(i, 1);
+        }
+        G.effects.push({ type: "ultRing", x: p.x, y: p.y, life: 1.0, max: 1.0, color: "#c8e0ff", r: rr });
+        spawnBurst(p.x, p.y, "#c8e0ff", 44, 340, 5);
+        G.cam.shake = 14;
+        p.ult = null;
+        p.carAngle = 0;
+        if (window.MOYU_AUDIO) window.MOYU_AUDIO.sfx("ultEnd");
+      }
     }
   }
 
@@ -2464,6 +2645,7 @@
           hurtEnemy(e, (e.burnDps || 0) * 0.5, { color: "#ff6b4a", silent: true });
         }
       }
+      if (e.archTimer > 0) e.archTimer = Math.max(0, e.archTimer - dt);
       if (e.slow) e.slow = Math.max(0, e.slow - dt * 0.9);
       if (e.spawn > 0) continue;
 
@@ -2700,6 +2882,22 @@
             e.burnTimer = Math.max(e.burnTimer || 0, pr.burnDuration);
             e.burnDps = Math.max(e.burnDps || 0, pr.burnDps);
           }
+          if (pr.kind === "arch") {
+            const st = G.player.stats;
+            e.archTimer = Math.max(e.archTimer || 0, 4);
+            e.archPower = st.archPower || 1;
+            e.archRange = st.archRange || 300;
+            for (const b of G.enemies) {
+              if (b === e || b.dead || b.archTimer <= 0) continue;
+              if (dist(b.x, b.y, e.x, e.y) <= (st.archRange || 300)) {
+                hurtEnemy(b, dmg * 0.3 * (st.archPower || 1), { color: "#9fb8d8", silent: true });
+                G.effects.push({
+                  type: "zhuLink", x: e.x, y: e.y, x2: b.x, y2: b.y,
+                  color: "#9fb8d8", life: 0.2, max: 0.2
+                });
+              }
+            }
+          }
           hitSomething = true;
           if (pr.crit && G.player.stats.critExplode) {
             for (const b of G.enemies) {
@@ -2762,6 +2960,10 @@
       let hit = false;
       for (const pl of G.players) {
         if (!pl || pl.downed) continue;
+        if (orbBlockAt(pl, b.x, b.y, b.r + 13)) {
+          hit = true;
+          break;
+        }
         if (dist(b.x, b.y, pl.x, pl.y) < b.r + pl.r * 0.8) {
           hurtPlayer(b.damage, null, pl);
           hit = true;
@@ -2806,6 +3008,20 @@
     }
     const isElite = e.elite;
     const isBoss = e.boss;
+
+    // 架构节点：服务下线，沿调用链传导
+    if (e.archTimer > 0 && !e.archDeathDone) {
+      e.archDeathDone = true;
+      const r = e.archRange || 300;
+      for (const b of G.enemies) {
+        if (b === e || b.dead) continue;
+        if (dist(b.x, b.y, e.x, e.y) <= r) {
+          hurtEnemy(b, 52 * (e.archPower || 1), { color: "#9fb8d8" });
+          G.effects.push({ type: "zhuLink", x: e.x, y: e.y, x2: b.x, y2: b.y, color: "#c8e0ff", life: 0.25, max: 0.25 });
+        }
+      }
+      G.effects.push({ type: "ultRing", x: e.x, y: e.y, life: 0.45, max: 0.45, color: "#6fa8ff", r: r });
+    }
 
     // xp gems
     const xp = e.xp;
@@ -2897,10 +3113,12 @@
         return;
       }
     }
+    if (source && orbBlockAt(p, source.x, source.y, 46)) return;
     let dmg = amount * (1 - s.dr);
     if (p.ult && p.ult.type === "peng") dmg *= p.ult.guard || 0.75;
     if (p.ult && p.ult.type === "bin") dmg *= p.ult.guard || 0.7;
     if (p.ult && p.ult.type === "jie") dmg *= p.ult.guard || 0.6;
+    if (p.ult && p.ult.type === "zhu") dmg *= 0.2;
     if (G.run.charId === "lai" && s.awake && p.overtimeStacks) {
       dmg *= 1 - Math.min(0.075, p.overtimeStacks * 0.005);
     }
@@ -2951,6 +3169,24 @@
 
   function onPlayerDeath(p) {
     if (!p) p = G.player;
+    // 柱哥觉醒：作者权限，每层一次改稿
+    if (p.charId === "zhu" && p.stats && p.stats.awake && !p.authorUsed) {
+      p.authorUsed = true;
+      p.hp = p.maxHp * 0.5;
+      p.invuln = 3;
+      p.reviveFlash = 1.2;
+      p.ult = null;
+      p.carAngle = 0;
+      p.ultCharge = 100;
+      G.enemyBullets = [];
+      G.cam.shake = 16;
+      G.effects.push({ type: "ultRing", x: p.x, y: p.y, life: 1.1, max: 1.1, color: "#c8e0ff", r: 260 });
+      spawnBurst(p.x, p.y - 10, "#c8e0ff", 34, 260, 5);
+      toast("作者权限 · 这段重写", "gold");
+      if (window.MOYU_AUDIO) window.MOYU_AUDIO.sfx("awake");
+      pushHud(true);
+      return;
+    }
     if (p.revives > 0) {
       p.revives--;
       p.hp = p.maxHp * 0.5;
@@ -3720,14 +3956,15 @@
     const base = Math.max(2.6, Math.min(5.2, G.vh / 900 * 4.8));
     const groundY = G.vh * 0.77;
     const chars = G.vw > 1400 ? [
-      { id: "yi", x: G.vw * 0.475, flip: 1, phase: 0, scale: base * 0.65 },
-      { id: "rui", x: G.vw * 0.5436, flip: -1, phase: 1.4, scale: base * 0.63 },
-      { id: "ji", x: G.vw * 0.6121, flip: 1, phase: 2.5, scale: base * 0.64 },
-      { id: "peng", x: G.vw * 0.6807, flip: -1, phase: 3.6, scale: base * 0.65 },
-      { id: "bin", x: G.vw * 0.7493, flip: 1, phase: 4.7, scale: base * 0.64 },
-      { id: "tian", x: G.vw * 0.8179, flip: -1, phase: 5.8, scale: base * 0.64 },
-      { id: "jie", x: G.vw * 0.8864, flip: 1, phase: 6.9, scale: base * 0.64 },
-      { id: "lai", x: G.vw * 0.955, flip: -1, phase: 8.0, scale: base * 0.64 }
+      { id: "yi", x: G.vw * 0.47, flip: 1, phase: 0, scale: base * 0.59 },
+      { id: "rui", x: G.vw * 0.5312, flip: -1, phase: 1.4, scale: base * 0.57 },
+      { id: "ji", x: G.vw * 0.5925, flip: 1, phase: 2.5, scale: base * 0.58 },
+      { id: "peng", x: G.vw * 0.6537, flip: -1, phase: 3.6, scale: base * 0.59 },
+      { id: "bin", x: G.vw * 0.715, flip: 1, phase: 4.7, scale: base * 0.58 },
+      { id: "tian", x: G.vw * 0.7762, flip: -1, phase: 5.8, scale: base * 0.58 },
+      { id: "jie", x: G.vw * 0.8375, flip: 1, phase: 6.9, scale: base * 0.58 },
+      { id: "lai", x: G.vw * 0.8987, flip: -1, phase: 8.0, scale: base * 0.58 },
+      { id: "zhu", x: G.vw * 0.96, flip: 1, phase: 9.1, scale: base * 0.58 }
     ] : G.vw > 1180 ? [
       { id: "yi", x: G.vw * 0.49, flip: 1, phase: 0, scale: base * 0.86 },
       { id: "rui", x: G.vw * 0.578, flip: -1, phase: 1.4, scale: base * 0.82 },
@@ -3862,8 +4099,10 @@
     drawEffects(ctx);
     drawTurrets(ctx);
     drawInterns(ctx);
+    drawArchLinks(ctx);
     drawEnemies(ctx);
     drawPlayers(ctx);
+    drawOrbitNodes(ctx);
     drawProjectiles(ctx);
     drawEnemyBullets(ctx);
     drawUlt(ctx);
@@ -3925,6 +4164,7 @@
     const bob = p.moving ? Math.sin(p.anim * 2) * 1.5 : Math.sin(p.anim) * 0.8;
     const frame = p.moving ? (Math.floor(p.anim * 2) % 3) : 0;
     drawShadow(ctx, p.x, p.y + 27, 22, 0.36);
+    if (p.ult && p.ult.type === "zhu") return;
 
     // aura
     if (p.ult) {
@@ -4004,6 +4244,81 @@
     }
   }
 
+  function drawArchLinks(ctx) {
+    const nodes = G.enemies.filter((e) => !e.dead && e.archTimer > 0);
+    if (nodes.length < 2) return;
+    ctx.save();
+    ctx.globalAlpha = 0.32;
+    ctx.strokeStyle = "#9fb8d8";
+    ctx.lineWidth = 1;
+    for (let i = 0; i < nodes.length; i++) {
+      const a = nodes[i];
+      for (let j = i + 1; j < nodes.length; j++) {
+        const b = nodes[j];
+        if (dist(a.x, a.y, b.x, b.y) <= (a.archRange || 300)) {
+          ctx.beginPath();
+          ctx.moveTo(a.x, a.y);
+          ctx.lineTo(b.x, b.y);
+          ctx.stroke();
+        }
+      }
+    }
+    ctx.restore();
+  }
+
+  function drawOrbitNodes(ctx) {
+    for (const p of G.players) {
+      if (!p || p.charId !== "zhu" || !p.orbitNodes || !p.orbitNodes.length) continue;
+      const count = p.orbitNodes.length;
+      const pts = [];
+      for (let i = 0; i < count; i++) {
+        const n = p.orbitNodes[i];
+        const pos = orbitNodePos(p, i, count);
+        pts.push({ n, pos });
+      }
+      ctx.save();
+      // 环线
+      ctx.globalAlpha = 0.18;
+      ctx.strokeStyle = "#9fb8d8";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      for (let i = 0; i < count; i++) {
+        const a = pts[i].pos;
+        const b = pts[(i + 1) % count].pos;
+        ctx.moveTo(a.x, a.y);
+        ctx.lineTo(b.x, b.y);
+      }
+      ctx.stroke();
+      for (const it of pts) {
+        if (!it.n.alive) continue;
+        const { x, y } = it.pos;
+        const glow = 0.35 + (it.n.flash > 0 ? 0.4 : 0) + Math.sin(G.time * 4 + x) * 0.1;
+        ctx.globalAlpha = 0.16 + glow * 0.15;
+        ctx.fillStyle = "#9fb8d8";
+        ctx.beginPath();
+        ctx.arc(x, y, 12, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = 0.9;
+        ctx.strokeStyle = "#c8e0ff";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        for (let k = 0; k < 6; k++) {
+          const a = (k / 6) * Math.PI * 2 + G.time * 0.8;
+          const px = x + Math.cos(a) * 6;
+          const py = y + Math.sin(a) * 6;
+          if (k === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.stroke();
+        ctx.globalAlpha = 0.9;
+        ctx.fillStyle = "#6fa8ff";
+        ctx.fillRect(x - 2, y - 2, 4, 4);
+      }
+      ctx.restore();
+    }
+  }
+
   function drawEnemies(ctx) {
     // draw the rank-and-file first, then elites, then the boss, so the big threats stay visible
     const ordered = G.enemies.slice().sort((a, b) => {
@@ -4066,6 +4381,28 @@
         ctx.globalAlpha = 0.7 + Math.sin(G.time * 14) * 0.2;
         A.R(ctx, fx - 2, fy - 5, 4, 5, "#ff6b4a");
         A.R(ctx, fx - 1, fy - 8, 3, 4, "#ffcf5c");
+        ctx.restore();
+      }
+
+      // 架构节点标记
+      if (e.archTimer > 0 || e.arch) {
+        ctx.save();
+        ctx.translate(e.x, e.y - h * 0.62 - 14 + Math.sin(G.time * 4 + e.anim) * 1.2);
+        ctx.globalAlpha = 0.9;
+        ctx.strokeStyle = "#9fb8d8";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        for (let k = 0; k < 6; k++) {
+          const a = (k / 6) * Math.PI * 2;
+          const px = Math.cos(a) * 5;
+          const py = Math.sin(a) * 5;
+          if (k === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.stroke();
+        ctx.fillStyle = "#6fa8ff";
+        ctx.fillRect(-1, -1, 2, 2);
         ctx.restore();
       }
 
@@ -4194,6 +4531,16 @@
         ctx.fillText("{}", 0, 2);
         ctx.globalAlpha = 0.35;
         A.R(ctx, -9, 0, 4, 1, "#6ba8ff");
+      } else if (pr.kind === "arch") {
+        ctx.rotate(pr.angle * 0.2 + Math.sin(pr.angle) * 0.1);
+        A.R(ctx, -8, -6, 16, 12, "#0b0c14");
+        A.R(ctx, -7, -5, 14, 10, "#dce8f6");
+        A.R(ctx, -7, -5, 14, 2, "#6fa8ff");
+        A.R(ctx, -5, -2, 2, 2, "#2f4e72");
+        A.R(ctx, 2, -2, 2, 2, "#2f4e72");
+        A.R(ctx, -2, 1, 2, 2, "#2f4e72");
+        A.R(ctx, -3, -1, 6, 1, "#6fa8ff");
+        A.R(ctx, -1, 1, 3, 1, "#6fa8ff");
       } else if (pr.kind === "strip") {
         ctx.rotate(pr.angle * 0.25 + Math.sin(pr.angle * 3) * 0.2);
         A.R(ctx, -8, -3, 16, 6, "#0b0c14");
@@ -4419,6 +4766,32 @@
         ctx.arc(e.x, e.y, e.r + pct * 30, 0, Math.PI * 2);
         ctx.stroke();
         ctx.restore();
+      } else if (e.type === "tireFire") {
+        ctx.save();
+        const a = Math.max(0, e.life / e.max);
+        ctx.globalAlpha = a * 0.8;
+        ctx.fillStyle = a > 0.5 ? "#ff6b4a" : "#5a3a3a";
+        ctx.beginPath();
+        ctx.arc(e.x, e.y, 8 + (1 - a) * 8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = a * 0.5;
+        ctx.fillStyle = "#ffcf5c";
+        ctx.beginPath();
+        ctx.arc(e.x + Math.sin(G.time * 8) * 2, e.y - 3, 4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      } else if (e.type === "zhuLink" || e.type === "zhuBeam") {
+        ctx.save();
+        ctx.globalAlpha = (e.life / e.max) * (e.type === "zhuBeam" ? 0.85 : 0.55);
+        ctx.strokeStyle = e.color || "#9fb8d8";
+        ctx.lineWidth = e.type === "zhuBeam" ? 2 : 1;
+        ctx.beginPath();
+        ctx.moveTo(e.x, e.y);
+        ctx.lineTo(e.x2, e.y2);
+        ctx.stroke();
+        ctx.fillStyle = "#e8f4ff";
+        ctx.fillRect(e.x - 1, e.y - 1, 2, 2);
+        ctx.restore();
       } else if (e.type === "tianBeam") {
         ctx.save();
         ctx.globalAlpha = (e.life / e.max) * 0.9;
@@ -4496,8 +4869,20 @@
 
   function updateEffects(dt) {
     for (let i = G.effects.length - 1; i >= 0; i--) {
-      G.effects[i].life -= dt;
-      if (G.effects[i].life <= 0) G.effects.splice(i, 1);
+      const ef = G.effects[i];
+      ef.life -= dt;
+      if (ef.type === "tireFire") {
+        ef.tick = (ef.tick || 0) + dt;
+        if (ef.tick >= 0.3) {
+          ef.tick -= 0.3;
+          for (const e of G.enemies) {
+            if (!e.dead && dist(e.x, e.y, ef.x, ef.y) < 30 + e.r) {
+              hurtEnemy(e, 5 * (ef.power || 1), { color: "#ff6b4a", silent: true });
+            }
+          }
+        }
+      }
+      if (ef.life <= 0) G.effects.splice(i, 1);
     }
   }
 
@@ -4517,6 +4902,7 @@
     else if (u.type === "tian") drawTianUlt(ctx, u);
     else if (u.type === "jie") drawJieUlt(ctx, u);
     else if (u.type === "lai") drawLaiUlt(ctx, u);
+    else if (u.type === "zhu") drawZhuUlt(ctx, u);
     // Ji's conference table is drawn beneath the actors (see renderWorld)
   }
 
@@ -5157,6 +5543,177 @@
     ctx.restore();
   }
 
+  function drawZhuUlt(ctx, u) {
+    const p = G.player;
+    const angle = p.carAngle || 0;
+    const sp = Math.hypot(p.vx, p.vy);
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    // 车影 / 底盘蓝光
+    ctx.globalAlpha = 0.4;
+    ctx.fillStyle = "#05060c";
+    ctx.beginPath();
+    ctx.ellipse(3, 8, 50, 21, angle, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 0.22;
+    ctx.fillStyle = "#6fa8ff";
+    ctx.beginPath();
+    ctx.ellipse(0, 4, 42, 18, angle, 0, Math.PI * 2);
+    ctx.fill();
+    // 轮胎烟
+    if (sp > 80) {
+      ctx.globalAlpha = 0.13;
+      for (let i = 0; i < 5; i++) {
+        ctx.fillStyle = i % 2 ? "#c8e0ff" : "#ffffff";
+        ctx.beginPath();
+        ctx.arc(-Math.cos(angle) * (28 + i * 13), -Math.sin(angle) * (28 + i * 13), 8 + i * 5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    ctx.rotate(angle);
+    ctx.scale(1.08, 1.08);
+    // 车灯前光
+    ctx.globalAlpha = 0.12;
+    ctx.fillStyle = "#dcecff";
+    ctx.beginPath();
+    ctx.moveTo(-30, -31);
+    ctx.lineTo(-62, -58);
+    ctx.lineTo(-54, -30);
+    ctx.closePath();
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(30, -31);
+    ctx.lineTo(62, -58);
+    ctx.lineTo(54, -30);
+    ctx.closePath();
+    ctx.fill();
+
+    // 车身轮廓
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = "#0b0c14";
+    ctx.beginPath();
+    ctx.moveTo(-28, -34);
+    ctx.quadraticCurveTo(-38, -28, -39, -12);
+    ctx.lineTo(-39, 17);
+    ctx.quadraticCurveTo(-38, 29, -28, 33);
+    ctx.lineTo(28, 33);
+    ctx.quadraticCurveTo(38, 29, 39, 17);
+    ctx.lineTo(39, -12);
+    ctx.quadraticCurveTo(38, -28, 28, -34);
+    ctx.closePath();
+    ctx.fill();
+    // 白色车漆
+    ctx.fillStyle = "#f2f4f7";
+    ctx.beginPath();
+    ctx.moveTo(-25, -31);
+    ctx.quadraticCurveTo(-34, -25, -35, -11);
+    ctx.lineTo(-35, 16);
+    ctx.quadraticCurveTo(-34, 26, -25, 30);
+    ctx.lineTo(25, 30);
+    ctx.quadraticCurveTo(34, 26, 35, 16);
+    ctx.lineTo(35, -11);
+    ctx.quadraticCurveTo(34, -25, 25, -31);
+    ctx.closePath();
+    ctx.fill();
+    // 引擎盖阴影 / 侧面高光
+    ctx.fillStyle = "#dce2ea";
+    ctx.fillRect(-28, -29, 56, 3);
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(-30, -22, 2, 34);
+    // 黑色前唇 / 侧裙 / 后扩散
+    ctx.fillStyle = "#1e2430";
+    ctx.fillRect(-34, 26, 68, 5);
+    ctx.fillRect(-35, 10, 3, 15);
+    ctx.fillRect(32, 10, 3, 15);
+    // 车顶 / 座舱
+    ctx.fillStyle = "#c9d2de";
+    ctx.beginPath();
+    ctx.moveTo(-19, -8);
+    ctx.lineTo(19, -8);
+    ctx.lineTo(23, 19);
+    ctx.lineTo(-23, 19);
+    ctx.closePath();
+    ctx.fill();
+    // 前挡风
+    ctx.fillStyle = "#1a2738";
+    ctx.beginPath();
+    ctx.moveTo(-16, -6);
+    ctx.lineTo(16, -6);
+    ctx.lineTo(20, 5);
+    ctx.lineTo(-20, 5);
+    ctx.closePath();
+    ctx.fill();
+    // 后窗
+    ctx.fillStyle = "#223044";
+    ctx.beginPath();
+    ctx.moveTo(-20, 9);
+    ctx.lineTo(20, 9);
+    ctx.lineTo(17, 19);
+    ctx.lineTo(-17, 19);
+    ctx.closePath();
+    ctx.fill();
+    // 车顶高光
+    ctx.fillStyle = "#f7f9fc";
+    ctx.fillRect(-14, 6, 28, 1);
+    // 轮子
+    ctx.fillStyle = "#06070c";
+    ctx.beginPath();
+    ctx.ellipse(-37, -19, 6, 10, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(37, -19, 6, 10, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(-37, 18, 6, 10, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(37, 18, 6, 10, 0, 0, Math.PI * 2);
+    ctx.fill();
+    // 轮毂
+    ctx.fillStyle = "#6d7583";
+    ctx.fillRect(-39, -21, 4, 4);
+    ctx.fillRect(35, -21, 4, 4);
+    ctx.fillRect(-39, 17, 4, 4);
+    ctx.fillRect(35, 17, 4, 4);
+    // 后视镜
+    ctx.fillStyle = "#111827";
+    ctx.fillRect(-43, -10, 5, 4);
+    ctx.fillRect(38, -10, 5, 4);
+    // 大灯 / 尾灯
+    ctx.fillStyle = "#e8f4ff";
+    ctx.fillRect(-27, -32, 13, 3);
+    ctx.fillRect(14, -32, 13, 3);
+    ctx.fillStyle = "#ff4a5a";
+    ctx.fillRect(-27, 29, 14, 3);
+    ctx.fillRect(13, 29, 14, 3);
+    // 蓝色车标
+    ctx.fillStyle = "#2f6bff";
+    ctx.fillRect(-5, -27, 10, 5);
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(-1, -26, 2, 1);
+    ctx.fillRect(-3, -25, 6, 1);
+    // 车牌
+    ctx.fillStyle = "#1b54b8";
+    ctx.fillRect(-17, 22, 34, 6);
+    ctx.fillStyle = "#ffffff";
+    ctx.font = '6px "Ark Pixel", monospace';
+    ctx.textAlign = "center";
+    ctx.fillText("准点下班", 0, 27);
+    // 速度线
+    if (sp > 120) {
+      ctx.globalAlpha = 0.4;
+      ctx.strokeStyle = "#c8e0ff";
+      ctx.lineWidth = 1;
+      for (let i = 0; i < 4; i++) {
+        ctx.beginPath();
+        ctx.moveTo(-56 - i * 12, -16 + i * 10);
+        ctx.lineTo(-40 - i * 8, -16 + i * 10);
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
+
   function drawParticles(ctx) {
     for (const p of G.particles) {
       const a = clamp(p.life / p.max, 0, 1);
@@ -5224,6 +5781,8 @@
       downTimer: Math.ceil(p.downTimer || 0),
       revives: p.revives || 0,
       overtime: p.overtimeStacks || 0,
+      orbits: p.orbitNodes ? p.orbitNodes.map((n) => (n.alive ? 1 : 0)) : null,
+      carAngle: p.carAngle || 0,
       ult: p.ult || null
     }));
     return {
@@ -5255,7 +5814,8 @@
         phase: !!e.phase,
         mark: e.markTimer > 0,
         profile: e.profile || 0,
-        burn: e.burnTimer > 0
+        burn: e.burnTimer > 0,
+        arch: e.archTimer > 0
       })),
       projectiles: G.projectiles.map((p) => ({
         kind: p.kind, x: Math.round(p.x), y: Math.round(p.y), angle: p.angle,
@@ -5306,6 +5866,10 @@
     p.shield = data.shield || 0;
     p.facing = data.facing || 1;
     p.overtimeStacks = data.overtime || 0;
+    p.carAngle = data.carAngle || 0;
+    if (Array.isArray(data.orbits)) {
+      p.orbitNodes = data.orbits.map((alive) => ({ alive: !!alive, respawn: 0, fire: 1, flash: 0 }));
+    }
     p.moving = !!data.moving;
     p.anim = data.anim || 0;
     p.ultCharge = data.ultCharge || 0;
@@ -5374,6 +5938,7 @@
         mark: !!e.mark,
         profile: e.profile || 0,
         burn: !!e.burn,
+        arch: !!e.arch,
         dead: false
       };
     });
