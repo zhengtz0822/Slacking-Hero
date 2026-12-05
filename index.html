@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#10111d" />
-  <meta name="description" content="摸鱼勇者 · 工位无尽：一款同事内部摸鱼肉鸽游戏。选岗位、清 1000 怪、升级三选一，十层楼杀出一条下班路。" />
+  <meta name="description" content="摸鱼勇者 · 工位无尽：一款同事内部摸鱼肉鸽游戏。选岗位、清怪升级三选一，二十层楼杀出一条下班路。" />
   <title>摸鱼勇者 · 工位无尽</title>
   <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAxNiAxNicgc2hhcGUtcmVuZGVyaW5nPSdjcmlzcEVkZ2VzJz48cmVjdCB3aWR0aD0nMTYnIGhlaWdodD0nMTYnIGZpbGw9JyMwYjBkMTYnLz48cGF0aCBmaWxsPScjNDhlMGM4JyBkPSdNMyA3aDZ2Mkgzek05IDVoMnY2SDl6TTExIDZoMnY0aC0yek0xIDZoMnY0SDF6TTIgNWgxdjFIMnpNMiAxMGgxdjFIMnonLz48cmVjdCB4PSc0JyB5PSc3JyB3aWR0aD0nMScgaGVpZ2h0PScxJyBmaWxsPScjMGIwZDE2Jy8+PHJlY3QgeD0nMTAnIHk9JzcnIHdpZHRoPScxJyBoZWlnaHQ9JzEnIGZpbGw9JyNmZmQxNjYnLz48L3N2Zz4=" />
   <link rel="stylesheet" href="css/font.css" />
@@ -140,7 +140,7 @@
           <span class="logo-spark s1">✦</span>
           <span class="logo-spark s2">✦</span>
         </h1>
-        <p class="title-sub">工位无尽，摸鱼有光。<br />在 1000 只需求怪里，杀出一条下班路。</p>
+        <p class="title-sub">工位无尽，摸鱼有光。<br />在二十层工位里，杀出一条下班路。</p>
         <div class="title-actions">
           <button class="pixel-btn primary big" id="btnStart"><span>开始摸鱼</span><i>START</i></button>
           <button class="pixel-btn coop big" id="btnCoop"><span>联机合作</span><i>2P CO-OP</i></button>
@@ -148,7 +148,7 @@
           <button class="pixel-btn quiet" id="btnTitleHelp"><span>操作说明</span><i>HOW TO</i></button>
         </div>
         <div class="title-footnote">
-          <span>每层清理 <b>1000</b> 只怪物</span><i></i><span>等级上限 <b>45</b></span><i></i><span><b>Lv.24</b> 觉醒</span><i></i><span>升级三选一</span>
+          <span>每层清理 <b>1000～1800</b> 只怪物</span><i></i><span>等级上限 <b>70</b></span><i></i><span><b>Lv.24</b> 觉醒</span><i></i><span>升级三选一</span>
         </div>
       </div>
 
@@ -167,7 +167,7 @@
           <span class="eyebrow">TODAY'S TEAM</span>
           <h2>选择今日摸鱼搭子</h2>
         </div>
-        <div class="select-save">摸鱼执照 <b id="starCount">★ 0 / 30</b></div>
+        <div class="select-save">摸鱼执照 <b id="starCount">★ 0 / 60</b></div>
       </div>
 
       <div class="select-layout">
@@ -228,8 +228,8 @@
         </div>
         <div class="deploy-brief">
           <span class="brief-label">本次出差</span>
-          <strong>10 层 · 10000 只怪 · 一条命</strong>
-          <span>每层清怪 1000，升级抽技能三选一，等级上限 45。</span>
+          <strong>20 层 · 24550 只怪 · 一条命</strong>
+          <span>前 10 层每层 1000 只，后 10 层 1200～1800 只；升级三选一，等级上限 70。</span>
         </div>
         <button class="pixel-btn primary deploy-btn" id="btnDeploy"><span>出勤！</span><i>CLOCK IN</i></button>
       </div>
@@ -243,7 +243,7 @@
         <h2 id="introName">需求沼泽</h2>
         <p id="introSub">这里的需求会繁殖，先清一千个再说。</p>
         <div class="intro-rule"></div>
-        <div class="intro-objective"><span>本层指标</span><b>物理清理 1000 只怪物</b></div>
+        <div class="intro-objective"><span>本层指标</span><b id="introObjective">物理清理 1000 只怪物</b></div>
         <div class="intro-mod" id="introMod">部门减益：需求池溢出</div>
         <div class="intro-count" id="introCount">3</div>
         <button class="pixel-btn primary" id="btnIntroSkip"><span>开始挨打</span> <i>SKIP</i></button>
@@ -264,7 +264,7 @@
             <i id="lvupAwakeDesc"></i>
           </div>
         </div>
-        <div class="lvup-cap">等级上限<br /><b>45</b></div>
+        <div class="lvup-cap">等级上限<br /><b>70</b></div>
       </div>
       <div class="choice-grid" id="choiceGrid"></div>
       <div class="levelup-foot"><span>按 <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> 快速选择</span><span id="lvupRerollWrap"></span></div>
@@ -359,7 +359,7 @@
           <div>
             <span class="eyebrow">ONLINE CO-OP · 在线大厅</span>
             <h2>联机合作</h2>
-            <p class="coop-sub">进入在线大厅，看看哪些同事正在摸鱼，直接邀请一个人一起清完十层楼。</p>
+            <p class="coop-sub">进入在线大厅，看看哪些同事正在摸鱼，直接邀请一个人一起清完二十层楼。</p>
           </div>
           <button class="icon-btn" id="btnCoopClose" aria-label="关闭">×</button>
         </div>
@@ -421,10 +421,10 @@
           <div class="help-block">
             <h3>怎么赢</h3>
             <ul>
-              <li>每层清理 <b>1000</b> 只怪物，坐电梯进入下一层。</li>
-              <li>击杀掉落经验，升级触发<b>三选一</b>技能，等级上限 45。</li>
+              <li>每层清理 <b>1000～1800</b> 只怪物，坐电梯进入下一层。</li>
+              <li>击杀掉落经验，升级触发<b>三选一</b>技能，等级上限 70。</li>
               <li>达到 <b>Lv.24</b> 自动觉醒，获得该角色的觉醒技能。</li>
-              <li>每层有部门减益和不同怪物，第 5 层与第 10 层有部门级 Boss。</li>
+              <li>每层有部门减益和不同怪物，第 10 层 OKR 吞星者、第 20 层部门经理，都有部门级机制。</li>
               <li>死亡会回到<b>本层起点</b>，等级和技能一起回滚。</li>
             </ul>
           </div>
@@ -433,7 +433,7 @@
             <ul>
               <li>攻击全自动，专心走位、躲子弹、攒必杀。</li>
               <li>必杀默认充满自动放，也可以按 E 手动抢节奏。</li>
-              <li>优先堆攻速、穿透和 AOE，1000 只怪不是闹着玩的。</li>
+              <li>优先堆攻速、穿透和 AOE，后十层的清怪指标不是闹着玩的。</li>
               <li>精英怪必掉咖啡，残血时记得去捡。</li>
             </ul>
           </div>

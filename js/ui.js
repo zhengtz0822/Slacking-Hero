@@ -1210,7 +1210,7 @@
       } else if (ev.type === "result") {
         showCoopBanner("本层完成", "等待队长坐电梯上楼…");
       } else if (ev.type === "victory") {
-        showCoopBanner("全队通关", "十层楼，一万只怪，今天可以准时下班。");
+        showCoopBanner("全队通关", "二十层楼，两万四千只怪，今天可以准时下班。");
       } else if (ev.type === "death") {
         showCoopBanner("全队被优化了", "等待队长决定下一步。", true);
       } else if (ev.type === "down") {
@@ -1353,6 +1353,9 @@
     $("introSub").textContent = f.intro || f.subtitle;
     $("introMod").textContent = f.mod + " · " + f.modDesc;
     $("introMod").style.borderColor = f.color;
+    const target = f.target || D.TARGET_KILLS;
+    const obj = $("introObjective");
+    if (obj) obj.textContent = "物理清理 " + target + " 只怪物";
     const run = d.run;
     const btn = $("btnIntroSkip");
     btn.querySelector("span").textContent = run && run.level > 1 ? "继续挨打" : "开始挨打";
@@ -1576,7 +1579,7 @@
     syncSettings();
     $("pauseStats").innerHTML = [
       ["楼层", d.floor ? d.floor.code : "--"],
-      ["本层击杀", d.kills + " / " + D.TARGET_KILLS],
+      ["本层击杀", d.kills + " / " + (d.target || D.TARGET_KILLS)],
       ["等级", d.level + " / " + D.MAX_LEVEL],
       ["用时", fmt(d.time)],
       ["累计击杀", d.totalKills]
@@ -1662,7 +1665,7 @@
   function renderDeath(d) {
     $("deathStats").innerHTML = [
       ["倒在", d.floorCode],
-      ["本层击杀", d.kills + " / " + D.TARGET_KILLS],
+      ["本层击杀", d.kills + " / " + (d.target || D.TARGET_KILLS)],
       ["等级", d.level],
       ["用时", fmt(d.time)]
     ].map(([k, v]) => '<div class="death-stat"><span>' + k + "</span><b>" + v + "</b></div>").join("");

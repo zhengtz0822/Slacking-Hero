@@ -38,9 +38,10 @@
     return Math.round(42 + 26 * level + 1.2 * level * level);
   }
 
-  function starsFor(time) {
-    if (time <= 150) return 3;
-    if (time <= 230) return 2;
+  function starsFor(time, target) {
+    const scale = (target || D.TARGET_KILLS) / D.TARGET_KILLS;
+    if (time <= 150 * scale) return 3;
+    if (time <= 230 * scale) return 2;
     return 1;
   }
 
@@ -406,7 +407,7 @@
       if (!G.simulating) pushHud();
     }
 
-    if (G.floorKills >= TARGET && (!G.floor.boss || !G.bossAlive)) {
+    if (G.floorKills >= G.target && (!G.floor.boss || !G.bossAlive)) {
       completeFloor();
     }
   }
@@ -675,6 +676,7 @@
     G.profile.nickname = nick;
     G.profile.runs = (G.profile.runs || 0) + 1;
     saveProfile();
+    G.target = TARGET;
     G.run = {
       charId: id,
       char,
@@ -769,6 +771,7 @@
     prepareRun(guestInfo.charId, guestInfo.name);
     G.run.floorIndex = 0;
     G.floor = D.FLOORS[0];
+    G.target = G.floor.target || TARGET;
     G.bg = A.buildBackground(G.floor);
     G.state = "coopguest";
     const hostP = makePlayerEntity(hostInfo.charId, hostInfo.name, false);
@@ -809,6 +812,7 @@
     if (!floor) return;
     G.run.floorIndex = index;
     G.floor = floor;
+    G.target = floor.target || TARGET;
     G.bg = A.buildBackground(floor);
     G.state = "intro";
     G.introLeft = 2.8;
@@ -916,12 +920,13 @@
         mod: floor.mod,
         modDesc: floor.modDesc,
         color: floor.color,
-        tip: floor.tip
+        tip: floor.tip,
+        target: floor.target || TARGET
       },
       run: getRunSummary()
     });
     if (G.coop.active && G.coop.role === "host") {
-      sendCoopEvent({ type: "intro", floorId: floor.id, code: floor.code, name: floor.name, subtitle: floor.subtitle, mod: floor.modDesc, run: getRunSummary() });
+      sendCoopEvent({ type: "intro", floorId: floor.id, code: floor.code, name: floor.name, subtitle: floor.subtitle, mod: floor.modDesc, target: floor.target || TARGET, run: getRunSummary() });
     }
     pushHud(true);
     if (window.MOYU_AUDIO) window.MOYU_AUDIO.music("battle");
@@ -2479,7 +2484,7 @@
   function spawnEnemy(typeId, sx, sy, opts) {
     const et = D.ENEMY_TYPES[typeId] || D.ENEMY_TYPES.bug;
     const o = opts || {};
-    const progress = G.floorKills / TARGET;
+    const progress = G.floorKills / G.target;
     const coopHp = G.coop.active ? 1 + 0.8 * Math.max(0, G.players.length - 1) : 1;
     const hpScale = G.floor.hpMul * (1 + progress * 0.45) * coopHp * (o.hpMul || 1);
     const dmgScale = G.floor.dmgMul * (1 + progress * 0.15);
@@ -2505,6 +2510,10 @@
       ranged: et.ranged || 0,
       fireRate: et.fireRate || 2.5,
       fireTimer: rand(0.8, 2),
+      burst: et.burst || 1,
+      armor: et.armor || 0,
+      splitInto: et.splitInto || null,
+      splitDepth: o.splitDepth || 0,
       explode: !!et.explode,
       charge: !!et.charge,
       chargeTimer: rand(2.5, 4.5),
@@ -2519,6 +2528,10 @@
       bossRing: 2.2,
       bossSummon: 5.5,
       bossHazard: 8,
+      bossWipe: 10,
+      bossPhase: 1,
+      phaseInvuln: 0,
+      carHitCd: 0,
       label: o.label || ""
     };
     if (e.boss) {
@@ -2561,11 +2574,11 @@
   }
 
   function updateSpawn(dt) {
-    if (G.floorKills >= TARGET - 5 && (!G.floor.boss || G.bossAlive)) {
+    if (G.floorKills >= G.target - 5 && (!G.floor.boss || G.bossAlive)) {
       // still let the final wave exist, but stop adding more
-      if (G.floorKills >= TARGET) return;
+      if (G.floorKills >= G.target) return;
     }
-    const progress = clamp(G.floorKills / TARGET, 0, 1);
+    const progress = clamp(G.floorKills / G.target, 0, 1);
     const rate = (4.5 + progress * 7.1 + (G.floor.id - 1) * 0.9) * G.floor.spawnMul;
     const cap = Math.min(110, 42 + G.floor.id * 9);
     if (G.enemies.length >= cap) {
@@ -2660,7 +2673,31 @@
 
       if (e.boss) {
         const finalBoss = e.type === "okr";
+        const managerBoss = e.type === "manager";
         const rage = e.hp < e.maxHp * 0.5;
+        if (managerBoss) {
+          const ph = e.hp > e.maxHp * 0.66 ? 1 : e.hp > e.maxHp * 0.33 ? 2 : 3;
+          if (ph !== e.bossPhase) {
+            e.bossPhase = ph;
+            e.phaseInvuln = 1.2;
+            G.enemyBullets = [];
+            G.cam.shake = 12;
+            if (ph === 2) {
+              for (let i = 0; i < 4; i++) {
+                const a = (i / 4) * Math.PI * 2;
+                spawnEnemy(i % 2 ? "legal" : "flea", e.x + Math.cos(a) * 90, e.y + Math.sin(a) * 90, { hpMul: 0.9 });
+              }
+              toast("部门经理进入第二阶段 · 绩效面谈", "warn");
+            } else if (ph === 3) {
+              for (let i = 0; i < 2; i++) {
+                const a = (i / 2) * Math.PI * 2;
+                spawnEnemy("elite", e.x + Math.cos(a) * 100, e.y + Math.sin(a) * 100, { hpMul: 0.55, name: "绩效镜像" });
+              }
+              toast("部门经理进入第三阶段 · 末位淘汰", "warn");
+            }
+            G.effects.push({ type: "ultRing", x: e.x, y: e.y, life: 1.1, max: 1.1, color: "#ff6b78", r: 260 });
+          }
+        }
         // slow chase + bullet rings + summons
         if (d > 110) {
           e.x += (dx / d) * speed * dt;
@@ -2668,24 +2705,91 @@
         }
         e.bossRing -= dt;
         if (e.bossRing <= 0) {
-          e.bossRing = rage ? (finalBoss ? 1.5 : 1.7) : finalBoss ? 2.1 : 2.4;
-          const n = finalBoss ? (rage ? 26 : 18) : rage ? 20 : 14;
+          e.bossRing = managerBoss ? (rage ? 1.6 : 2.3) : rage ? (finalBoss ? 1.5 : 1.7) : finalBoss ? 2.1 : 2.4;
+          const n = managerBoss ? (rage ? 26 : 18) : finalBoss ? (rage ? 26 : 18) : rage ? 20 : 14;
           for (let i = 0; i < n; i++) {
-            spawnEnemyBullet(e.x, e.y, (i / n) * Math.PI * 2, finalBoss ? 210 : 190, finalBoss ? 11 : 9, "#ff8792", 6);
+            spawnEnemyBullet(e.x, e.y, (i / n) * Math.PI * 2, managerBoss ? 200 : finalBoss ? 210 : 190, managerBoss ? 10 : finalBoss ? 11 : 9, managerBoss ? "#ffcf5c" : "#ff8792", 6);
           }
           G.cam.shake = 5;
         }
         e.bossSummon -= dt;
         if (e.bossSummon <= 0) {
-          e.bossSummon = finalBoss ? 6 : 7;
-          const count = finalBoss ? 6 : 4;
+          e.bossSummon = managerBoss ? 6.5 : finalBoss ? 6 : 7;
+          const count = managerBoss || finalBoss ? 6 : 4;
           for (let i = 0; i < count; i++) {
             const a = (i / count) * Math.PI * 2;
-            spawnEnemy("bug", e.x + Math.cos(a) * 80, e.y + Math.sin(a) * 80, { hpMul: finalBoss ? 1.2 : 0.8 });
+            const addType = managerBoss ? (i % 3 === 0 ? "audit" : i % 3 === 1 ? "flea" : "legal") : "bug";
+            spawnEnemy(addType, e.x + Math.cos(a) * 80, e.y + Math.sin(a) * 80, { hpMul: managerBoss ? 0.8 : finalBoss ? 1.2 : 0.8 });
           }
-          toast(finalBoss ? "OKR 吞星者召回了六条需求" : "Boss 召回了四个需求", "warn");
+          if (managerBoss) toast("部门经理叫来了项目组", "warn");
+          else toast(finalBoss ? "OKR 吞星者召回了六条需求" : "Boss 召回了四个需求", "warn");
         }
-        if (finalBoss) {
+        if (managerBoss) {
+          e.bossHazard -= dt;
+          if (e.bossHazard <= 0) {
+            e.bossHazard = e.bossPhase === 3 ? 4.2 : e.bossPhase === 2 ? 5 : 5.8;
+            for (const pl of G.players) {
+              if (!pl || pl.downed) continue;
+              G.hazards.push({
+                type: "layoff",
+                x: pl.x,
+                y: pl.y,
+                r: e.bossPhase >= 2 ? 105 : 90,
+                delay: 1.3,
+                t: 0,
+                dmg: 22 * G.floor.dmgMul,
+                color: "#ff6b78",
+                source: "enemy",
+                label: e.bossPhase >= 2 ? "绩效面谈" : "临时需求",
+                icon: e.bossPhase >= 2 ? "绩" : "需"
+              });
+              if (e.bossPhase >= 3) {
+                G.hazards.push({
+                  type: "layoff",
+                  x: pl.x + rand(-70, 70),
+                  y: pl.y + rand(-70, 70),
+                  r: 75,
+                  delay: 1.7,
+                  t: 0,
+                  dmg: 18 * G.floor.dmgMul,
+                  color: "#ffcf5c",
+                  source: "enemy",
+                  label: "末位淘汰",
+                  icon: "淘"
+                });
+              }
+            }
+          }
+          e.bossWipe -= dt;
+          if (e.bossPhase >= 2 && e.bossWipe <= 0) {
+            e.bossWipe = e.bossPhase >= 3 ? 9 : 12;
+            const safe = [];
+            const baseAng = rand(0, Math.PI * 2);
+            for (let i = 0; i < 3; i++) {
+              const a = baseAng + (i / 3) * Math.PI * 2;
+              safe.push({
+                x: clamp(p.x + Math.cos(a) * 190, 80, A.WORLD.w - 80),
+                y: clamp(p.y + Math.sin(a) * 190, 80, A.WORLD.h - 80),
+                r: 78
+              });
+            }
+            G.hazards.push({
+              type: "wipe",
+              x: p.x,
+              y: p.y,
+              r: 900,
+              delay: 3.2,
+              t: 0,
+              dmg: 30 * G.floor.dmgMul,
+              color: "#ff6b78",
+              source: "enemy",
+              label: "部门大会",
+              icon: "会",
+              safe
+            });
+            toast("部门大会 · 站进绿色安全圈", "warn");
+          }
+        } else if (finalBoss) {
           e.bossHazard -= dt;
           if (e.bossHazard <= 0) {
             e.bossHazard = rage ? 6.5 : 8;
@@ -2746,7 +2850,11 @@
         if (e.fireTimer <= 0 && d < e.ranged + 40) {
           e.fireTimer = e.fireRate;
           const ang = Math.atan2(dy, dx);
-          spawnEnemyBullet(e.x, e.y - 8, ang, 225, e.damage * 0.65, "#ffcf5c", 5);
+          const shots = Math.max(1, e.burst || 1);
+          for (let k = 0; k < shots; k++) {
+            const off = shots === 1 ? 0 : (k - (shots - 1) / 2) * 0.16;
+            spawnEnemyBullet(e.x, e.y - 8, ang + off, 225, e.damage * 0.6, "#ffcf5c", 5);
+          }
         }
       } else {
         let tx = dx / d;
@@ -2986,6 +3094,7 @@
     if (e.dead || dmg <= 0) return;
     const o = opts || {};
     if (e.markTimer > 0) dmg *= e.markBonus || 1.12;
+    if (e.armor) dmg *= 1 - e.armor;
     e.hp -= dmg;
     e.flash = 0.09;
     G.damageDealt += dmg;
@@ -3000,7 +3109,7 @@
   function killEnemy(e) {
     if (e.dead) return;
     e.dead = true;
-    if (G.floorKills < TARGET) {
+    if (G.floorKills < G.target) {
       G.floorKills++;
       G.run.totalKills++;
       G.combo++;
@@ -3009,6 +3118,19 @@
     }
     const isElite = e.elite;
     const isBoss = e.boss;
+
+    // 服务器蠕虫：死亡分裂
+    if (e.splitInto && (e.splitDepth || 0) < 1 && !e.boss) {
+      for (let k = 0; k < 2; k++) {
+        const a = Math.PI * 2 * (k / 2) + rand(-0.4, 0.4);
+        spawnEnemy(e.splitInto, clamp(e.x + Math.cos(a) * 28, 40, A.WORLD.w - 40), clamp(e.y + Math.sin(a) * 28, 40, A.WORLD.h - 40), {
+          hpMul: 0.35,
+          splitDepth: (e.splitDepth || 0) + 1,
+          name: "小蠕虫"
+        });
+      }
+      G.effects.push({ type: "smallBoom", x: e.x, y: e.y, life: 0.25, max: 0.25, color: "#7ee0a8", r: 30 });
+    }
 
     // 架构节点：服务下线，沿调用链传导
     if (e.archTimer > 0 && !e.archDeathDone) {
@@ -3602,6 +3724,21 @@
           spawnBurst(h.x, h.y, h.color, 18, 180, 4);
           G.cam.shake = Math.max(G.cam.shake, 7);
           if (window.MOYU_AUDIO) window.MOYU_AUDIO.sfx("boom");
+        } else if (h.type === "wipe") {
+          for (const pl of G.players) {
+            if (!pl || pl.downed) continue;
+            let safe = false;
+            for (const z of h.safe || []) {
+              if (dist(pl.x, pl.y, z.x, z.y) < z.r) {
+                safe = true;
+                break;
+              }
+            }
+            if (!safe) hurtPlayer(h.dmg, null, pl);
+          }
+          G.effects.push({ type: "ultRing", x: h.x, y: h.y, life: 0.7, max: 0.7, color: h.color, r: 500 });
+          G.cam.shake = Math.max(G.cam.shake, 12);
+          if (window.MOYU_AUDIO) window.MOYU_AUDIO.sfx("boom");
         } else {
           for (const pl of G.players) {
             if (pl && !pl.downed && dist(pl.x, pl.y, h.x, h.y) < h.r + pl.r) hurtPlayer(h.dmg, null, pl);
@@ -3738,7 +3875,8 @@
       role: G.run.char.role,
       level: G.run.level,
       maxLevel: MAX_LEVEL,
-      kills: Math.min(TARGET, G.floorKills),
+      kills: Math.min(G.target, G.floorKills),
+      target: G.target,
       totalKills: G.run.totalKills,
       time: G.floorTime,
       totalTime: G.run.runTime,
@@ -3746,7 +3884,7 @@
       damageDealt: Math.round(G.run.damageDealt),
       damageTaken: Math.round(G.run.damageTaken),
       revives: G.player.revives,
-      stars: starsFor(G.floorTime),
+      stars: starsFor(G.floorTime, G.target),
       cards: Object.assign({}, G.run.cards),
       line: G.floor ? (D.FLOOR_QUOTES[G.floor.id] || [G.floor.resultLine])[0] : ""
     };
@@ -3843,6 +3981,7 @@
       floor: G.floor,
       time: G.floorTime,
       kills: G.floorKills,
+      target: G.target,
       level: G.run.level,
       hp: Math.round(G.player.hp),
       maxHp: Math.round(G.player.maxHp),
@@ -4682,6 +4821,34 @@
       const pct = clamp(h.t / h.delay, 0, 1);
       ctx.save();
       ctx.translate(h.x, h.y);
+      if (h.type === "wipe") {
+        ctx.globalAlpha = 0.08 + pct * 0.12;
+        ctx.fillStyle = h.color || "#ff6b78";
+        ctx.beginPath();
+        ctx.arc(0, 0, h.r, 0, Math.PI * 2);
+        ctx.fill();
+        for (const z of h.safe || []) {
+          ctx.globalAlpha = 0.2 + pct * 0.25;
+          ctx.fillStyle = "#7ee0a8";
+          ctx.beginPath();
+          ctx.arc(z.x - h.x, z.y - h.y, z.r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.globalAlpha = 0.9;
+          ctx.strokeStyle = "#b8ffd0";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(z.x - h.x, z.y - h.y, z.r, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        const left = Math.max(0, h.delay - h.t);
+        ctx.globalAlpha = 0.95;
+        ctx.fillStyle = "#fff1e8";
+        ctx.font = '14px "Ark Pixel", monospace';
+        ctx.textAlign = "center";
+        ctx.fillText((h.label || "部门大会") + " " + left.toFixed(1) + "s", 0, -140);
+        ctx.restore();
+        continue;
+      }
       if (h.type === "meteor" || h.type === "strike") {
         ctx.globalAlpha = 0.18 + pct * 0.2;
         ctx.fillStyle = h.color;
@@ -5792,7 +5959,8 @@
       level: G.run.level,
       xp: Math.floor(G.run.xp),
       cards: Object.assign({}, G.run.cards),
-      kills: Math.min(TARGET, G.floorKills),
+      kills: Math.min(G.target, G.floorKills),
+      target: G.target,
       totalKills: G.run.totalKills,
       time: Math.round(G.floorTime),
       combo: G.combo,
@@ -5901,6 +6069,7 @@
       G.floor = D.FLOORS[snap.floorId - 1] || D.FLOORS[0];
       G.bg = A.buildBackground(G.floor);
     }
+    G.target = G.floor.target || TARGET;
     G.run.level = snap.level;
     G.run.xp = snap.xp;
     G.run.cards = snap.cards || {};
@@ -6002,8 +6171,8 @@
       floorName: floor.name,
       floorMod: floor.modDesc,
       time: fmtTime(G.floorTime || 0),
-      kills: Math.min(TARGET, G.floorKills || 0),
-      target: TARGET,
+      kills: Math.min(G.target, G.floorKills || 0),
+      target: G.target,
       totalKills: G.run ? G.run.totalKills : 0,
       combo: G.combo || 0,
       ultName: ch.ultimate.name,
@@ -6118,8 +6287,8 @@
       floorName: G.floor.name,
       floorMod: G.floor.modDesc,
       time: fmtTime(G.floorTime),
-      kills: Math.min(TARGET, G.floorKills),
-      target: TARGET,
+      kills: Math.min(G.target, G.floorKills),
+      target: G.target,
       totalKills: G.run.totalKills,
       combo: G.combo,
       ultName: G.run.char.ultimate.name,
@@ -6225,7 +6394,7 @@
         beginPlay();
       },
       setKills(n) {
-        G.floorKills = Math.max(0, Math.min(TARGET, n | 0));
+        G.floorKills = Math.max(0, Math.min(G.target, n | 0));
         pushHud(true);
       },
       addXp(n) { gainXp(n || 500); },
@@ -6249,7 +6418,7 @@
       killAll() {
         for (const e of G.enemies) if (!e.dead) hurtEnemy(e, 999999, { silent: true });
       },
-      winFloor() { G.floorKills = TARGET; if (G.bossRef) { G.bossRef.dead = true; G.bossAlive = false; } completeFloor(); },
+      winFloor() { G.floorKills = G.target; if (G.bossRef) { G.bossRef.dead = true; G.bossAlive = false; } completeFloor(); },
       die() {
         if (G.player) {
           G.player.invuln = 0;
@@ -6260,6 +6429,16 @@
       spawnBoss() {
         const pt = spawnPoint(300, 400);
         spawnEnemy((G.floor && G.floor.boss) || "boss", pt.x, pt.y);
+      },
+      spawn(type) {
+        const pt = spawnPoint(180, 300);
+        return spawnEnemy(type || "bug", pt.x, pt.y);
+      },
+      hurt(e, dmg) {
+        if (e) hurtEnemy(e, dmg || 100, { silent: true });
+      },
+      kill(e) {
+        if (e) killEnemy(e);
       },
       ult() {
         if (!G.player) return;
